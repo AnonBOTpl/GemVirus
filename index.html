@@ -21,10 +21,11 @@
             <h1 class="game-title" data-i18n="title">GEM<span>VIRUS</span></h1>
             <p data-i18n="select_mode">Select Game Mode</p>
             
-            <button class="btn menu-btn" onclick="startGameMode('story')">
+            <button class="btn menu-btn" onclick="openLevelMap()">
                 <span data-i18n="story_mode">📖 Story Mode</span>
                 <span class="sub-text" id="level-progress-text">Level 1</span>
                 <span class="sub-text" id="max-level-text" style="color: #f1c40f; font-size: 0.8rem; margin-top: 5px;">Record: Level 1</span>
+                <span class="sub-text" id="total-stars-text" style="color: #f1c40f; font-size: 0.85rem;">⭐ 0/60</span>
                 <span class="reset-campaign hidden" id="reset-campaign-btn" data-i18n="reset_campaign"
                       role="button" tabindex="0"
                       onclick="confirmResetCampaign(event)"
@@ -57,6 +58,18 @@
                 Created by <strong>AnonBOTpl</strong> | 
                 <a href="https://github.com/AnonBOTpl/GemVirus" target="_blank">GitHub Repository</a>
             </div>
+        </div>
+    </div>
+
+    <!-- Level Map Modal (v1.4) -->
+    <div id="level-map-modal" class="modal hidden">
+        <div class="modal-content level-map-content">
+            <h2 data-i18n="level_map">🗺️ Level Map</h2>
+            <p id="level-map-summary" class="level-map-summary">⭐ 0/60</p>
+            <button id="level-map-continue" class="btn level-map-continue" onclick="continueCampaign()">▶ Continue</button>
+            <div id="level-map-grid" class="level-map-grid"></div>
+            <p class="level-map-legend" data-i18n="stars_legend">★ finish · ★★ 25% moves left or 150% of goal · ★★★ 40% moves left</p>
+            <button class="btn" onclick="closeLevelMap()" style="background-color: #7f8c8d; width: 100%;" data-i18n="close_btn">Close</button>
         </div>
     </div>
 
@@ -179,12 +192,15 @@
             <h2 id="end-title">Game Over!</h2>
             <p id="end-subtitle" data-i18n="final_score">Your Final Score:</p>
             <h3 id="final-score-display">0</h3>
+            <p id="level-stars-display" class="level-stars hidden">★★★</p>
+            <p id="level-best-display" class="level-best hidden"></p>
             <p id="new-record-msg" class="hidden" data-i18n="new_record" style="color: #2ecc71; font-weight: bold; font-size: 1.5rem; text-transform: uppercase; margin-top: -10px;">New Record! 🎉</p>
             
             <div style="display: flex; gap: 10px; justify-content: center; margin-top: 20px;">
                 <button id="menu-return-btn" class="btn" style="background-color: #7f8c8d;" data-i18n="main_menu">Main Menu</button>
                 <button id="play-again-btn" class="btn" data-i18n="play_again">Play Again</button>
                 <button id="next-level-btn" class="btn hidden" style="background-color: #3498db;" data-i18n="next_level">Next Level ➡</button>
+                <button id="level-map-btn" class="btn hidden" style="background-color: #8e44ad;" data-i18n="map_btn" onclick="openLevelMapFromGameOver()">🗺️ Map</button>
             </div>
         </div>
     </div>
@@ -199,6 +215,7 @@
     <script src="globals.js"></script>
     <script src="language.js"></script>
     <script src="levels.js"></script>
+    <script src="progress.js"></script>
     <script src="audio.js"></script>
     <script src="visuals.js"></script>
     <script src="logic.js"></script>

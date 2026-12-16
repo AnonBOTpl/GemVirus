@@ -49,6 +49,8 @@ function startGameMode(mode, levelId = null) {
     selectedTile = null;
 
     document.getElementById('main-menu').classList.add('hidden');
+    const mapModal = document.getElementById('level-map-modal');
+    if (mapModal) mapModal.classList.add('hidden');
     document.getElementById('gameplay-area').classList.remove('hidden');
     document.getElementById('best-container').classList.add('hidden');
     document.getElementById('goal-container').classList.add('hidden');
@@ -365,6 +367,10 @@ function returnToMenu() {
 function updateCampaignUI() {
     document.getElementById('level-progress-text').innerText = `${t('lvl_text')} ${unlockedLevel}`;
     document.getElementById('max-level-text').innerText = `${t('max_level')} ${maxLevelReached}`;
+    const starsEl = document.getElementById('total-stars-text');
+    if (starsEl && typeof getTotalStars === 'function') {
+        starsEl.innerText = `⭐ ${getTotalStars()}/${STORY_LEVELS.length * 3}`;
+    }
 
     // Reset ma sens tylko wtedy, gdy jest co resetowac.
     const resetBtn = document.getElementById('reset-campaign-btn');
@@ -379,6 +385,7 @@ function confirmResetCampaign(event) {
     initAudio();
     if (confirm(t('confirm_reset'))) {
         resetCampaignProgress();
+        if (typeof clearLevelProgress === 'function') clearLevelProgress();
         updateCampaignUI();
     }
 }
@@ -438,3 +445,83 @@ document.addEventListener('DOMContentLoaded', () => {
     applySettings(); // Boot initial settings
     updateCampaignUI(); // Pokaz zapisany postep i ewentualny przycisk resetu
 });
+// --- MAPA POZIOMÓW (v1.4) ---
+function openLevelMap() {
+    initAudio();
+    renderLevelMap();
+    document.getElementById('level-map-modal').classList.remove('hidden');
+}
+
+function closeLevelMap() {
+    document.getElementById('level-map-modal').classList.add('hidden');
+}
+
+function continueCampaign() {
+    closeLevelMap();
+    startGameMode('story', unlockedLevel);
+}
+
+function startLevelFromMap(levelId) {
+    if (levelId > unlockedLevel) return; // zablokowany
+    closeLevelMap();
+    document.getElementById('game-over-modal').classList.add('hidden');
+    startGameMode('story', levelId);
+}
+
+// Z ekranu końca poziomu: wracamy do menu i od razu pokazujemy mapę.
+function openLevelMapFromGameOver() {
+    document.getElementById('game-over-modal').classList.add('hidden');
+    document.getElementById('gameplay-area').classList.add('hidden');
+    document.getElementById('main-menu').classList.remove('hidden');
+    updateCampaignUI();
+    openLevelMap();
+}
+
+function renderLevelMap() {
+    const grid = document.getElementById('level-map-grid');
+    if (!grid) return;
+    const progress = getLevelProgress();
+    const totalStars = getTotalStars();
+    const maxStars = STORY_LEVELS.length * 3;
+
+    document.getElementById('level-map-summary').innerText = `⭐ ${totalStars}/${maxStars}`;
+    document.getElementById('level-map-continue').innerText =
+        `${t('continue_level')} ${unlockedLevel}`;
+
+    grid.innerHTML = '';
+    STORY_LEVELS.forEach(level => {
+        // Nagłówki rozdziałów: 1-10 i 11-20.
+        if ((level.id - 1) % 10 === 0) {
+            const heading = document.createElement('div');
+            heading.className = 'level-map-chapter';
+            heading.innerText = `${t('chapter')} ${Math.floor((level.id - 1) / 10) + 1}`;
+            grid.appendChild(heading);
+        }
+
+        const record = progress[level.id];
+        const locked = level.id > unlockedLevel;
+        const isBoss = level.id % 10 === 0;
+
+        const btn = document.createElement('button');
+        btn.className = 'level-node'
+            + (locked ? ' locked' : '')
+            + (record && record.completed ? ' completed' : '')
+            + (level.id === unlockedLevel ? ' current' : '')
+            + (isBoss ? ' boss' : '');
+        btn.disabled = locked;
+        btn.setAttribute('aria-label', locked
+            ? `${t('lvl_text')} ${level.id}: ${t('level_locked')}`
+            : `${t('lvl_text')} ${level.id}`);
+
+        const best = record && record.bestScore > 0
+            ? `<span class="level-node-best">${record.bestScore}</span>` : '';
+        btn.innerHTML = locked
+            ? `<span class="level-node-num">🔒</span><span class="level-node-stars">${level.id}</span>`
+            : `<span class="level-node-num">${isBoss ? '🔥' : ''}${level.id}</span>`
+              + `<span class="level-node-stars">${starsText(record ? record.stars : 0)}</span>${best}`;
+        btn.title = locked ? t('level_locked')
+            : (record && record.bestScore > 0 ? `${t('level_best')}: ${record.bestScore}` : '');
+        btn.addEventListener('click', () => startLevelFromMap(level.id));
+        grid.appendChild(btn);
+    });
+}

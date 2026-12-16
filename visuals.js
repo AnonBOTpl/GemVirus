@@ -122,6 +122,12 @@ function showGameOver(isVictory = false) {
     recordMsg.classList.add('hidden');
     nextBtn.classList.add('hidden');
     playBtn.classList.remove('hidden');
+    const starsDisplay = document.getElementById('level-stars-display');
+    const levelBestDisplay = document.getElementById('level-best-display');
+    const mapBtn = document.getElementById('level-map-btn');
+    if (starsDisplay) starsDisplay.classList.add('hidden');
+    if (levelBestDisplay) levelBestDisplay.classList.add('hidden');
+    if (mapBtn) mapBtn.classList.toggle('hidden', gameMode !== 'story');
     
     if (gameMode === 'arcade') {
         playSound('gameover');
@@ -146,22 +152,32 @@ function showGameOver(isVictory = false) {
             subtitle.innerText = t('awesome_job');
             launchConfetti();
             recordGameStat('story', score, true);
-            
-            if (currentLevelData.id === unlockedLevel && STORY_LEVELS.length > unlockedLevel) {
-                unlockedLevel++;
-                
-                // Option 4: Save max level reached
-                if (unlockedLevel > maxLevelReached) {
-                    maxLevelReached = unlockedLevel;
-                }
-                // Utrwalamy postep kampanii, zeby przetrwal powrot do menu
-                // i zamkniecie strony.
+
+            // v1.4: gwiazdki za tę próbę + rekord poziomu (tylko w górę).
+            const result = recordLevelResult(currentLevelData, score, movesLeft);
+            if (starsDisplay) {
+                starsDisplay.innerText = starsText(result.stars);
+                starsDisplay.classList.remove('hidden');
+            }
+            if (levelBestDisplay) {
+                levelBestDisplay.innerText = `${t('level_best')}: ${result.record.bestScore}`
+                    + (result.isNewBest ? ' 🎉' : '');
+                levelBestDisplay.classList.remove('hidden');
+            }
+
+            // Odblokowanie następnego poziomu. Powtarzanie starego poziomu
+            // niczego nie cofa, a ukończenie finału nie wyrzuca poza listę.
+            if (currentLevelData.id >= unlockedLevel && currentLevelData.id < STORY_LEVELS.length) {
+                unlockedLevel = currentLevelData.id + 1;
+                if (unlockedLevel > maxLevelReached) maxLevelReached = unlockedLevel;
                 saveCampaignProgress();
             }
-            
+            if (typeof updateCampaignUI === 'function') updateCampaignUI();
+
             if (currentLevelData.id < STORY_LEVELS.length) {
                 nextBtn.classList.remove('hidden');
-                playBtn.classList.add('hidden');
+                // "Zagraj Ponownie" zostaje widoczne — można od razu
+                // poprawiać gwiazdki na tym samym poziomie.
             } else {
                 subtitle.innerText = t('you_beat');
             }

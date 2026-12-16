@@ -28,6 +28,7 @@
 - **Procedural Synthesizer Audio:** All sound effects are generated in real-time using the browser's native **Web Audio API**.
 - **4 Game Modes:**
   - **📖 Story Mode:** A 20-level campaign with increasing difficulty and specific goals.
+- **🗺️ Level Map & Stars:** Pick any unlocked level, earn 1–3 stars (for moves to spare and score above the goal) and improve each level's best score. Total: ⭐ /60.
   - **⏱️ Arcade Mode:** Classic 30-move limit to get the highest score possible.
   - **📅 Daily Challenge:** One unique board per day — same for all players. Compete on a daily leaderboard!
   - **☕ Relax Mode:** Endless gameplay with no limits and no virus.
@@ -59,6 +60,14 @@ To run the game locally, you just need a web browser! No installation required.
 3. Enjoy!
 
 ## 📋 Changelog
+
+### v1.4.0
+- Added a **level map** — the Story tile opens a map of all 20 levels (2 chapters, bosses marked 🔥), with a Continue button and locked levels greyed out
+- Added **1–3 stars** per level: ★ for finishing, ★★ for at least 25% of moves left or 150% of the score goal, ★★★ for 40% of moves left (or 25% left plus 150% of the goal)
+- Added a **best score and star record per level** — replaying a level can only improve its record, never lower it
+- Total stars (⭐ /60) shown in the menu and on the map; stars and best score also shown on the level-complete screen, with Play Again and Map buttons
+- Pre-v1.4 players: previously finished levels are automatically marked completed with 1 star
+- Campaign reset now also clears stars and level records (your record level is still kept)
 
 ### v1.3.0
 - Added **swipe controls** — drag a gem towards its neighbour to swap. Works with mouse, touch and stylus, alongside the existing click-to-select

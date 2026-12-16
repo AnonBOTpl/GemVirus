@@ -73,7 +73,14 @@ const TRANSLATIONS = {
         th_date: "Date",
         enter_nick: "👤 Enter Your Nick",
         confirm_quit: "Are you sure? The current game will be lost.",
-        confirm_reset: "Reset campaign progress and start from level 1?\n\nYour record stays untouched."
+        confirm_reset: "Reset campaign progress, stars and level records, and start from level 1?\n\nYour record level stays untouched.",
+        level_map: "🗺️ Level Map",
+        map_btn: "🗺️ Map",
+        continue_level: "▶ Continue: Level",
+        chapter: "Chapter",
+        level_locked: "Locked",
+        level_best: "Best",
+        stars_legend: "★ finish · ★★ 25% moves left or 150% of goal · ★★★ 40% moves left (or 25% + 150%)"
     },
     pl: {
         title_main: "GEM",
@@ -146,7 +153,14 @@ const TRANSLATIONS = {
         th_date: "Data",
         enter_nick: "👤 Podaj Swój Nick",
         confirm_quit: "Jesteś pewien? Bieżąca gra zostanie utracona.",
-        confirm_reset: "Zresetować postęp kampanii i zacząć od poziomu 1?\n\nTwój rekord pozostanie nienaruszony."
+        confirm_reset: "Zresetować postęp kampanii, gwiazdki i rekordy poziomów i zacząć od poziomu 1?\n\nTwój rekord poziomu pozostanie nienaruszony.",
+        level_map: "🗺️ Mapa Poziomów",
+        map_btn: "🗺️ Mapa",
+        continue_level: "▶ Kontynuuj: Poziom",
+        chapter: "Rozdział",
+        level_locked: "Zablokowany",
+        level_best: "Rekord",
+        stars_legend: "★ ukończenie · ★★ 25% ruchów w zapasie lub 150% celu · ★★★ 40% zapasu (lub 25% + 150%)"
     }
 };
 
@@ -176,6 +190,12 @@ function updateTranslations() {
     // Statystyki i status Daily sa rysowane z JS, wiec po zmianie jezyka
     // trzeba je przerysowac - inaczej zostana w poprzednim jezyku.
     if (typeof updateDailyStatus === 'function') updateDailyStatus();
+    if (typeof updateCampaignUI === 'function') updateCampaignUI();
+    const mapModal = document.getElementById('level-map-modal');
+    if (mapModal && !mapModal.classList.contains('hidden')
+        && typeof renderLevelMap === 'function') {
+        renderLevelMap();
+    }
     const statsModal = document.getElementById('stats-modal');
     if (statsModal && !statsModal.classList.contains('hidden')
         && typeof showStatsModal === 'function') {

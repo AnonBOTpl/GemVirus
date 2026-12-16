@@ -26,6 +26,7 @@
 - **Proceduralne Audio:** Wszystkie efekty dźwiękowe są generowane w czasie rzeczywistym przez natywne **Web Audio API** przeglądarki.
 - **4 Tryby Gry:**
   - **📖 Tryb Fabularny (Story):** Kampania z **20 poziomami** i rosnącym poziomem trudności.
+- **🗺️ Mapa Poziomów i Gwiazdki:** Wybieraj dowolny odblokowany poziom, zdobywaj 1–3 gwiazdki (za zapas ruchów i nadwyżkę punktów) i poprawiaj rekord każdego poziomu. Suma: ⭐ /60.
   - **⏱️ Tryb Arcade:** Klasyczne 30 ruchów, walka o High Score z zapisem rekordu.
   - **📅 Wyzwanie Dnia:** Jedna unikalna plansza każdego dnia — taka sama dla wszystkich graczy. Rywalizuj w dziennym rankingu!
   - **☕ Tryb Relaks:** Nieskończona rozgrywka, bez limitu ruchów i bez wirusa.
@@ -57,6 +58,14 @@ Aby zagrać lokalnie, nie potrzebujesz serwera ani instalacji. Wystarczy przegl�
 3. Gotowe!
 
 ## 📋 Historia Zmian (Changelog)
+
+### v1.4.0
+- Dodano **mapę poziomów** — kafelek Fabuły otwiera mapę 20 poziomów (2 rozdziały, bossowie oznaczeni 🔥), z przyciskiem Kontynuuj i blokadą poziomów jeszcze nieodblokowanych
+- Dodano **gwiazdki 1–3** za ukończenie poziomu: ★ za ukończenie, ★★ za co najmniej 25% ruchów w zapasie lub 150% celu punktowego, ★★★ za 40% zapasu (lub 25% zapasu i 150% celu)
+- Dodano **rekord każdego poziomu** (najlepszy wynik i gwiazdki) — powtarzanie poziomu może tylko poprawić rekord, nigdy go nie cofa
+- Suma gwiazdek (⭐ /60) widoczna w menu i na mapie; gwiazdki i rekord pokazywane też na ekranie ukończenia poziomu, z przyciskami Zagraj Ponownie i Mapa
+- Gracze sprzed v1.4: wcześniej ukończone poziomy oznaczane są automatycznie jako ukończone z 1 gwiazdką
+- Reset kampanii kasuje też gwiazdki i rekordy poziomów (rekord poziomu nadal zostaje)
 
 ### v1.3.0
 - Dodano **sterowanie przesuwaniem** — przeciągnij owoc w stronę sąsiada, aby zamienić je miejscami. Działa myszką, palcem i rysikiem, obok dotychczasowego klikania
