@@ -52,6 +52,26 @@ function migrateLevelProgress(progress) {
             changed = true;
         }
     }
+    // v1.5: w v1.4 ukonczenie ostatniego poziomu (20) nie podnosilo
+    // unlockedLevel, bo nie bylo nastepnego. Jesli biezacy odblokowany
+    // poziom jest juz ukonczony, odblokuj kolejny (do 30 wlacznie) -
+    // inaczej gracz po finale rozdzialu 2 nie wszedlby do rozdzialu 3.
+    if (typeof STORY_LEVELS !== 'undefined' && typeof unlockedLevel === 'number') {
+        let advanced = false;
+        while (unlockedLevel < STORY_LEVELS.length
+               && progress[unlockedLevel] && progress[unlockedLevel].completed) {
+            unlockedLevel++;
+            advanced = true;
+        }
+        if (unlockedLevel > STORY_LEVELS.length) {
+            unlockedLevel = STORY_LEVELS.length;
+            advanced = true;
+        }
+        if (advanced) {
+            if (unlockedLevel > maxLevelReached) maxLevelReached = unlockedLevel;
+            if (typeof saveCampaignProgress === 'function') saveCampaignProgress();
+        }
+    }
     if (changed) saveLevelProgress(progress);
     return progress;
 }

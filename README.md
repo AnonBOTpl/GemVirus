@@ -28,7 +28,7 @@
 - **Procedural Synthesizer Audio:** All sound effects are generated in real-time using the browser's native **Web Audio API**.
 - **4 Game Modes:**
   - **📖 Story Mode:** A 20-level campaign with increasing difficulty and specific goals.
-- **🗺️ Level Map & Stars:** Pick any unlocked level, earn 1–3 stars (for moves to spare and score above the goal) and improve each level's best score. Total: ⭐ /60.
+- **🗺️ Level Map & Stars:** Pick any unlocked level, earn 1–3 stars (for moves to spare and score above the goal) and improve each level's best score. Total: ⭐ /90.
   - **⏱️ Arcade Mode:** Classic 30-move limit to get the highest score possible.
   - **📅 Daily Challenge:** One unique board per day — same for all players. Compete on a daily leaderboard!
   - **☕ Relax Mode:** Endless gameplay with no limits and no virus.
@@ -45,7 +45,7 @@
 
 1. **Swipe** a gem towards the neighbour you want to swap it with — or **click** a gem and then click an adjacent one.
 2. **Form a line of 3** or more matching items to destroy them and earn points.
-3. **Break the Ice!** Match items directly next to frozen blocks to shatter the ice. Don't ignore it, or the virus will spread.
+3. **Break the Ice!** Match items directly next to frozen blocks to shatter the ice. Don't ignore it, or the virus will spread. In Chapter 3, **Thick Ice** needs two hits (or one power-up), and the **Virus Core** infects a neighbour every few moves until you destroy it.
 4. When you run out of moves, any power-ups left on the board detonate automatically. Hit **⏩ Speed up** if you'd rather not watch — your score is exactly the same either way.
 
 ## 🛠️ Local Development
@@ -60,6 +60,13 @@ To run the game locally, you just need a web browser! No installation required.
 3. Enjoy!
 
 ## 📋 Changelog
+
+### v1.5.0
+- **Chapter 3** — 10 new Story levels (21–30), 3 chapters on the level map, total stars now ⭐ /90; finishing level 20 unlocks level 21, including for players who beat the old finale in v1.4
+- Added **Thick Ice (2 HP)** — darker with a heavier frame; the first hit cracks it (+25), the second destroys it (+50), and a single power-up blast destroys it outright
+- Added the **Virus Core** — a pulsing tile with a visible counter that infects a random neighbour with ice every few moves (with a warning at 1); it has 2 HP, and on Core levels ordinary ice no longer spreads by itself
+- Core levels are won by destroying the Core(s) and reaching the score goal — leftover ice does not need clearing; level 30 is a boss fight against **two Cores** with offset counters
+- New obstacles appear only in Story Chapter 3 — Arcade, Daily, Relax and levels 1–20 play exactly as before
 
 ### v1.4.0
 - Added a **level map** — the Story tile opens a map of all 20 levels (2 chapters, bosses marked 🔥), with a Continue button and locked levels greyed out

@@ -80,7 +80,9 @@ const TRANSLATIONS = {
         chapter: "Chapter",
         level_locked: "Locked",
         level_best: "Best",
-        stars_legend: "★ finish · ★★ 25% moves left or 150% of goal · ★★★ 40% moves left (or 25% + 150%)"
+        stars_legend: "★ finish · ★★ 25% moves left or 150% of goal · ★★★ 40% moves left (or 25% + 150%)",
+        core_warning: "The Core is about to infect!",
+        core_destroyed: "CORE DESTROYED!"
     },
     pl: {
         title_main: "GEM",
@@ -160,7 +162,9 @@ const TRANSLATIONS = {
         chapter: "Rozdział",
         level_locked: "Zablokowany",
         level_best: "Rekord",
-        stars_legend: "★ ukończenie · ★★ 25% ruchów w zapasie lub 150% celu · ★★★ 40% zapasu (lub 25% + 150%)"
+        stars_legend: "★ ukończenie · ★★ 25% ruchów w zapasie lub 150% celu · ★★★ 40% zapasu (lub 25% + 150%)",
+        core_warning: "Rdzeń zaraz zaraża!",
+        core_destroyed: "RDZEŃ ZNISZCZONY!"
     }
 };
 

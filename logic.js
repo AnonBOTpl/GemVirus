@@ -9,12 +9,17 @@
 // jesli zmieniasz warunek lub start licznika, sprawdz rownoczesnie oba
 // przebiegi (poziomy i pionowy) oraz progi 3 / 4 / 5 nadajace power-upy.
 function findMatchGroups() {
+    // Klejnot pod rdzeniem jest niewidoczny (kafelek pokazuje rdzen),
+    // wiec nie moze tworzyc dopasowan - inaczej gracz przegrywalby
+    // z kolorem, ktorego nie widzi. Lod jest przezroczysty, tam klejnot
+    // nadal sie liczy, jak dotychczas.
+    const matchBase = (r, c) => (coreBoard[r] && coreBoard[r][c]) ? null : getBase(board[r][c]);
     let horizontalLines = []; let verticalLines = [];
     for (let r = 0; r < BOARD_SIZE; r++) {
         let matchLen = 1;
         for (let c = 0; c < BOARD_SIZE; c++) {
-            let current = getBase(board[r][c]);
-            let next = c < BOARD_SIZE - 1 ? getBase(board[r][c+1]) : null;
+            let current = matchBase(r, c);
+            let next = c < BOARD_SIZE - 1 ? matchBase(r, c+1) : null;
             if (current !== null && current === next && getPower(board[r][c]) !== 'color') { matchLen++; } 
             else {
                 if (matchLen >= 3) {
@@ -28,8 +33,8 @@ function findMatchGroups() {
     for (let c = 0; c < BOARD_SIZE; c++) {
         let matchLen = 1;
         for (let r = 0; r < BOARD_SIZE; r++) {
-            let current = getBase(board[r][c]);
-            let next = r < BOARD_SIZE - 1 ? getBase(board[r+1][c]) : null;
+            let current = matchBase(r, c);
+            let next = r < BOARD_SIZE - 1 ? matchBase(r+1, c) : null;
             if (current !== null && current === next && getPower(board[r][c]) !== 'color') { matchLen++; } 
             else {
                 if (matchLen >= 3) {
@@ -87,6 +92,7 @@ function executeSwapAnimation(tile1, tile2) {
 
         if (p1 !== 'none' && p2 !== 'none') {
             if(gameMode !== 'relax') movesLeft--;
+            pendingCoreTick = true;
             updateScoreUI(1); handleEpicCombo(tile1, tile2, gem1, gem2); return; 
         }
 
@@ -96,11 +102,12 @@ function executeSwapAnimation(tile1, tile2) {
 
         if (groups.length > 0 || isColorBombSwap) {
             if(gameMode !== 'relax') movesLeft--;
+            pendingCoreTick = true;
             updateScoreUI(1);
             if (isColorBombSwap) {
                 playSound('electric'); let colorCoords = [];
                 for(let r=0; r<BOARD_SIZE; r++) for(let c=0; c<BOARD_SIZE; c++) {
-                    if (getBase(board[r][c]) === targetColor || (r===bombCoord.row && c===bombCoord.col)) colorCoords.push({r,c});
+                    if (!coreBoard[r][c] && (getBase(board[r][c]) === targetColor || (r===bombCoord.row && c===bombCoord.col))) colorCoords.push({r,c});
                 }
                 groups.push({ color: 'color_bomb', coords: colorCoords, isColorBombTrigger: true });
                 // Fix: Color Bomb double destruction bug. Temporarily turn the Color Bomb into a regular gem
@@ -130,12 +137,12 @@ function handleEpicCombo(tile1, tile2, gem1, gem2) {
     } 
     else if ((p1 === 'color' && (p2 === 'bomb' || p2 === 'cross')) || (p2 === 'color' && (p1 === 'bomb' || p1 === 'cross'))) {
         let counts = {};
-        for(let r=0; r<BOARD_SIZE; r++) for(let c=0; c<BOARD_SIZE; c++) { let b = getBase(board[r][c]); if (b && getPower(board[r][c]) === 'none') counts[b] = (counts[b]||0)+1; }
+        for(let r=0; r<BOARD_SIZE; r++) for(let c=0; c<BOARD_SIZE; c++) { let b = getBase(board[r][c]); if (b && !coreBoard[r][c] && getPower(board[r][c]) === 'none') counts[b] = (counts[b]||0)+1; }
         let targetColor = Object.keys(counts).reduce((a, b) => counts[a] > counts[b] ? a : b, GEM_TYPES[0]);
         let powerupToSpawn = p1 === 'color' ? p2 : p1; 
         group.coords.push({r: tile1.row, c: tile1.col}, {r: tile2.row, c: tile2.col});
         for(let r=0; r<BOARD_SIZE; r++) for(let c=0; c<BOARD_SIZE; c++) {
-            if (getBase(board[r][c]) === targetColor) { board[r][c] = `${targetColor}-${powerupToSpawn}`; applyGemVisuals(domBoard[r][c], r, c); group.coords.push({r,c}); }
+            if (!coreBoard[r][c] && getBase(board[r][c]) === targetColor) { board[r][c] = `${targetColor}-${powerupToSpawn}`; applyGemVisuals(domBoard[r][c], r, c); group.coords.push({r,c}); }
         }
         createFloatingText(tile2.row, tile2.col, "INFECTION!");
     }
@@ -163,16 +170,29 @@ function handleEpicCombo(tile1, tile2, gem1, gem2) {
 }
 
 function processDestruction(groups, comboMultiplier, swapCoords = []) {
-    let pendingSpawns = []; let initialDestroyCoords = []; let iceToBreak = new Set();
+    let pendingSpawns = []; let initialDestroyCoords = [];
+    // Obrazenia przeszkod w tej kaskadzie: klucz "r,c" -> maks. obrazenia.
+    // Dopasowanie obok = 1, power-up (wybuch bomby, linia krzyza, blyskawica,
+    // epic combo) = 2, wiec gruby lod i rdzen (2 HP) padaja od jednego
+    // power-upa, a od dopasowan potrzebuja dwoch osobnych trafien.
+    // Kilka dopasowan w jednej kaskadzie liczy sie jako jedno trafienie.
+    let obstacleDamage = new Map();
+    const addObstacleDamage = (r, c, dmg) => {
+        if (r < 0 || r >= BOARD_SIZE || c < 0 || c >= BOARD_SIZE) return;
+        if (!isObstacleCell(r, c)) return;
+        const key = `${r},${c}`;
+        obstacleDamage.set(key, Math.max(obstacleDamage.get(key) || 0, dmg));
+    };
+
     groups.forEach(group => {
         group.coords.forEach(coord => {
             const neighbors = [{r: coord.r-1, c: coord.c}, {r: coord.r+1, c: coord.c}, {r: coord.r, c: coord.c-1}, {r: coord.r, c: coord.c+1}];
-            neighbors.forEach(n => { if(n.r>=0 && n.r<BOARD_SIZE && n.c>=0 && n.c<BOARD_SIZE && iceBoard[n.r][n.c]) iceToBreak.add(`${n.r},${n.c}`); });
+            neighbors.forEach(n => addObstacleDamage(n.r, n.c, 1));
         });
     });
 
     groups.forEach(group => {
-        let spawnCoord = group.coords[0]; 
+        let spawnCoord = group.coords[0];
         if (swapCoords.length > 0) {
             const intersection = group.coords.find(c => (c.r === swapCoords[0].row && c.c === swapCoords[0].col) || (c.r === swapCoords[1].row && c.c === swapCoords[1].col));
             if (intersection) spawnCoord = intersection;
@@ -180,7 +200,12 @@ function processDestruction(groups, comboMultiplier, swapCoords = []) {
         if (!group.isColorBombTrigger && !group.isEpicTrigger && group.powerToSpawn) {
              pendingSpawns.push({ r: spawnCoord.r, c: spawnCoord.c, gem: group.powerToSpawn === 'color' ? '⚡-color' : `${group.color}-${group.powerToSpawn}` });
         }
-        initialDestroyCoords.push(...group.coords);
+        // Bezposrednie trafienie power-upem (blyskawica / epic combo)
+        // zadaje przeszkodzie 2 obrazenia; zwykle dopasowanie 1.
+        const directDmg = (group.isColorBombTrigger || group.isEpicTrigger) ? 2 : 1;
+        group.coords.forEach(coord => {
+            initialDestroyCoords.push({ r: coord.r, c: coord.c, dmg: directDmg });
+        });
     });
 
     let queue = [...initialDestroyCoords]; let destroyedSet = new Set(); let finalDestroyList = [];
@@ -189,27 +214,31 @@ function processDestruction(groups, comboMultiplier, swapCoords = []) {
         let current = queue.shift();
         if (current.r < 0 || current.r >= BOARD_SIZE || current.c < 0 || current.c >= BOARD_SIZE) continue;
         let key = `${current.r},${current.c}`;
-        if (destroyedSet.has(key)) continue; 
-        if (iceBoard[current.r][current.c]) { iceToBreak.add(key); destroyedSet.add(key); continue; }
-        if (board[current.r][current.c] === null) continue; 
-        
+        if (destroyedSet.has(key)) continue;
+        if (isObstacleCell(current.r, current.c)) {
+            addObstacleDamage(current.r, current.c, current.dmg || 1);
+            destroyedSet.add(key); continue;
+        }
+        if (board[current.r][current.c] === null) continue;
+
         destroyedSet.add(key); finalDestroyList.push(current);
         let power = getPower(board[current.r][current.c]);
-        
-        if (power === 'bomb') { playSound('explosion'); for(let rr = current.r - 1; rr <= current.r + 1; rr++) for(let cc = current.c - 1; cc <= current.c + 1; cc++) queue.push({r: rr, c: cc}); } 
-        else if (power === 'cross') { playSound('explosion'); for(let i = 0; i < BOARD_SIZE; i++) { queue.push({r: current.r, c: i}); queue.push({r: i, c: current.c}); } } 
-        else if (power === 'color') { playSound('electric'); let randomColor = GEM_TYPES[Math.floor(getRand() * GEM_TYPES.length)]; for(let r=0; r<BOARD_SIZE; r++) for(let c=0; c<BOARD_SIZE; c++) if (getBase(board[r][c]) === randomColor) queue.push({r,c}); }
+
+        // Rozszerzenie wybuchu power-upa zawsze zadaje 2 obrazenia lodowi
+        // i rdzeniom, ktore obejmie.
+        if (power === 'bomb') { playSound('explosion'); for(let rr = current.r - 1; rr <= current.r + 1; rr++) for(let cc = current.c - 1; cc <= current.c + 1; cc++) queue.push({r: rr, c: cc, dmg: 2}); }
+        else if (power === 'cross') { playSound('explosion'); for(let i = 0; i < BOARD_SIZE; i++) { queue.push({r: current.r, c: i, dmg: 2}); queue.push({r: i, c: current.c, dmg: 2}); } }
+        else if (power === 'color') { playSound('electric'); let randomColor = GEM_TYPES[Math.floor(getRand() * GEM_TYPES.length)]; for(let r=0; r<BOARD_SIZE; r++) for(let c=0; c<BOARD_SIZE; c++) if (!coreBoard[r][c] && getBase(board[r][c]) === randomColor) queue.push({r,c, dmg: 2}); }
     }
 
-    if (iceToBreak.size > 0) {
+    if (obstacleDamage.size > 0) {
         playSound('ice');
-        iceBrokenThisTurn += iceToBreak.size; 
-        iceToBreak.forEach(key => {
+        // Trafienie przeszkody (nawet samo pekniecie grubego lodu) liczy
+        // sie jako walka z wirusem - stary auto-spread wtedy nie dziala.
+        iceBrokenThisTurn += obstacleDamage.size;
+        obstacleDamage.forEach((dmg, key) => {
             let r = parseInt(key.split(',')[0]); let c = parseInt(key.split(',')[1]);
-            iceBoard[r][c] = false; iceRemaining--;
-            const domTile = domBoard[r][c];
-            if (domTile) { domTile.classList.add('ice-break'); setTimeout(() => { domTile.classList.remove('ice-break'); applyGemVisuals(domTile, r, c); }, animDelay(300)); }
-            score += 50; createFloatingText(r, c, "+50", "ice-text");
+            damageObstacle(r, c, dmg);
         });
     }
 
@@ -242,8 +271,17 @@ function processDestruction(groups, comboMultiplier, swapCoords = []) {
                 processDestruction(cascadeGroups, comboMultiplier + 1);
             } else {
                 setTimeout(() => {
-                    updateScoreUI(1); 
-                    if (gameMode !== 'relax' && iceBrokenThisTurn === 0 && iceRemaining > 0) {
+                    updateScoreUI(1);
+                    if (isCoreLevel()) {
+                        // Poziom z rdzeniem: zwykly lod sam sie nie
+                        // rozprzestrzenia - zaraza tylko rdzen, raz na
+                        // zaliczony ruch gracza.
+                        if (pendingCoreTick) {
+                            pendingCoreTick = false;
+                            tickVirusCores();
+                            updateScoreUI(1);
+                        }
+                    } else if (gameMode !== 'relax' && iceBrokenThisTurn === 0 && iceRemaining > 0) {
                         spreadVirusIce();
                         updateScoreUI(1);
                     }
@@ -259,14 +297,116 @@ function processDestruction(groups, comboMultiplier, swapCoords = []) {
     }, animDelay(350)); }, animDelay(300));
 }
 
+
+// Zadaje obrazenia lodowi albo rdzeniowi na polu (r,c).
+// Lod: pekniecie grubego (2 -> 1 HP) = +25, zniszczenie = +50.
+// Rdzen: trafienie = +25, zniszczenie = +100.
+function damageObstacle(r, c, dmg) {
+    const domTile = domBoard[r] ? domBoard[r][c] : null;
+    if (coreBoard[r] && coreBoard[r][c]) {
+        const core = coreBoard[r][c];
+        core.hp -= dmg;
+        if (core.hp <= 0) {
+            coreBoard[r][c] = null;
+            coresRemaining = Math.max(0, coresRemaining - 1);
+            score += 100;
+            createFloatingText(r, c, t('core_destroyed'), "core-text");
+            playSound('explosion');
+            if (domTile) {
+                domTile.classList.add('ice-break');
+                setTimeout(() => { domTile.classList.remove('ice-break'); applyGemVisuals(domTile, r, c); }, animDelay(300));
+            }
+        } else {
+            score += 25;
+            createFloatingText(r, c, "+25", "core-text");
+            if (domTile) {
+                applyGemVisuals(domTile, r, c);
+                domTile.classList.add('ice-crack-hit');
+                setTimeout(() => domTile.classList.remove('ice-crack-hit'), animDelay(300));
+            }
+        }
+        return;
+    }
+    if (!iceBoard[r] || iceBoard[r][c] <= 0) return;
+    iceBoard[r][c] -= dmg;
+    if (iceBoard[r][c] <= 0) {
+        iceBoard[r][c] = 0;
+        thickIceBoard[r][c] = false;
+        iceRemaining--;
+        score += 50;
+        createFloatingText(r, c, "+50", "ice-text");
+        if (domTile) {
+            domTile.classList.add('ice-break');
+            setTimeout(() => { domTile.classList.remove('ice-break'); applyGemVisuals(domTile, r, c); }, animDelay(300));
+        }
+    } else {
+        // Gruby lod pekl, ale jeszcze trzyma.
+        score += 25;
+        createFloatingText(r, c, "+25", "ice-text");
+        if (domTile) {
+            applyGemVisuals(domTile, r, c);
+            domTile.classList.add('ice-crack-hit');
+            setTimeout(() => domTile.classList.remove('ice-crack-hit'), animDelay(300));
+        }
+    }
+}
+
+// Odliczanie rdzeni po ruchu gracza. Licznik na zero = zarazenie losowego
+// sasiada zwyklym lodem i powrot licznika do wartosci startowej poziomu.
+// Przy liczniku 1 ostrzegamy gracza, zeby mogl swiadomie zareagowac.
+function tickVirusCores() {
+    let warn = false;
+    for (let r = 0; r < BOARD_SIZE; r++) {
+        for (let c = 0; c < BOARD_SIZE; c++) {
+            const core = coreBoard[r] ? coreBoard[r][c] : null;
+            if (!core) continue;
+            core.counter--;
+            if (core.counter <= 0) {
+                infectFromCore(r, c);
+                core.counter = core.interval;
+            }
+            if (core.counter === 1) warn = true;
+            const domTile = domBoard[r] ? domBoard[r][c] : null;
+            if (domTile) applyGemVisuals(domTile, r, c);
+        }
+    }
+    if (warn) {
+        playSound('error');
+        createFloatingText(3, 3, t('core_warning'), "core-warning-text");
+    }
+}
+
+function infectFromCore(r, c) {
+    const neighbors = [{r: r-1, c}, {r: r+1, c}, {r, c: c-1}, {r, c: c+1}];
+    const candidates = neighbors.filter(n =>
+        n.r >= 0 && n.r < BOARD_SIZE && n.c >= 0 && n.c < BOARD_SIZE
+        && !isObstacleCell(n.r, n.c) && board[n.r][n.c] !== null);
+    if (candidates.length === 0) return;
+    const target = candidates[Math.floor(getRand() * candidates.length)];
+    iceBoard[target.r][target.c] = 1;
+    iceRemaining++;
+    if (currentLevelData) {
+        if (!currentLevelData.virusSpawned) currentLevelData.virusSpawned = 0;
+        currentLevelData.virusSpawned++;
+    }
+    playSound('error');
+    const domTile = domBoard[target.r] ? domBoard[target.r][target.c] : null;
+    if (domTile) {
+        applyGemVisuals(domTile, target.r, target.c);
+        domTile.classList.add('shake');
+        setTimeout(() => domTile.classList.remove('shake'), 300);
+    }
+    createFloatingText(target.r, target.c, t('virus_text'), "ice-text");
+}
+
 function spreadVirusIce() {
     let candidates = [];
     for(let r=0; r<BOARD_SIZE; r++) {
         for(let c=0; c<BOARD_SIZE; c++) {
-            if (iceBoard[r][c]) {
+            if (iceBoard[r][c] > 0) {
                 const neighbors = [{r: r-1, c}, {r: r+1, c}, {r, c: c-1}, {r, c: c+1}];
                 neighbors.forEach(n => {
-                    if(n.r>=0 && n.r<BOARD_SIZE && n.c>=0 && n.c<BOARD_SIZE && !iceBoard[n.r][n.c] && board[n.r][n.c] !== null) {
+                    if(n.r>=0 && n.r<BOARD_SIZE && n.c>=0 && n.c<BOARD_SIZE && !isObstacleCell(n.r, n.c) && board[n.r][n.c] !== null) {
                         candidates.push(n);
                     }
                 });
@@ -275,7 +415,7 @@ function spreadVirusIce() {
     }
     if (candidates.length > 0) {
         let target = candidates[Math.floor(getRand() * candidates.length)];
-        iceBoard[target.r][target.c] = true;
+        iceBoard[target.r][target.c] = 1;
         iceRemaining++;
         
         if (gameMode === 'story' && currentLevelData && currentLevelData.targetIce > 0) {
@@ -321,7 +461,7 @@ function checkWinLossConditions() {
                 }
                 for(let rr=0; rr<BOARD_SIZE; rr++) {
                     for(let cc=0; cc<BOARD_SIZE; cc++) {
-                        if (getBase(board[rr][cc]) === targetColor) {
+                        if (!coreBoard[rr][cc] && getBase(board[rr][cc]) === targetColor) {
                             group.coords.push({r: rr, c: cc});
                         }
                     }
@@ -345,8 +485,12 @@ function checkWinLossConditions() {
 
     if (gameMode === 'story' && currentLevelData) {
         let scoreMet = score >= currentLevelData.targetScore;
-        let iceMet = currentLevelData.targetIce === 0 || iceRemaining === 0; 
-        if (scoreMet && iceMet) win = true;
+        // Poziom z rdzeniem: celem jest zniszczenie rdzeni + punkty.
+        // Pozostaly zwykly lod nie musi zniknac.
+        let objectiveMet = isCoreLevel()
+            ? coresRemaining === 0
+            : (currentLevelData.targetIce === 0 || iceRemaining === 0);
+        if (scoreMet && objectiveMet) win = true;
         else if (movesLeft <= 0) lose = true;
     } 
     else if (gameMode === 'arcade' || gameMode === 'daily') {
@@ -361,9 +505,9 @@ function checkWinLossConditions() {
 function applyGravity() {
     for (let c = 0; c < BOARD_SIZE; c++) {
         for (let r = BOARD_SIZE - 1; r >= 0; r--) {
-            if (board[r][c] === null && !iceBoard[r][c]) {
+            if (board[r][c] === null && !isObstacleCell(r, c)) {
                 for (let rAbove = r - 1; rAbove >= 0; rAbove--) {
-                    if (board[rAbove][c] !== null && !iceBoard[rAbove][c]) {
+                    if (board[rAbove][c] !== null && !isObstacleCell(rAbove, c)) {
                         board[r][c] = board[rAbove][c]; board[rAbove][c] = null;
                         const fallingDom = domBoard[rAbove][c]; domBoard[r][c] = fallingDom; domBoard[rAbove][c] = null;
                         updateTilePosition(fallingDom, r, c); break;
@@ -378,7 +522,7 @@ function spawnNewGems() {
     const boardElement = document.getElementById('game-board');
     for (let c = 0; c < BOARD_SIZE; c++) {
         for (let r = 0; r < BOARD_SIZE; r++) {
-            if (board[r][c] === null && !iceBoard[r][c]) {
+            if (board[r][c] === null && !isObstacleCell(r, c)) {
                 const newGem = getRandomGem(); board[r][c] = newGem;
                 const tile = document.createElement('div'); applyGemVisuals(tile, r, c);
                 attachTileControls(tile);
@@ -398,7 +542,7 @@ function simulateSwapAndCheckMatch(r1, c1, r2, c2) {
         r2 < 0 || r2 >= BOARD_SIZE || c2 < 0 || c2 >= BOARD_SIZE) return false;
     
     // Cannot swap ice
-    if (iceBoard[r1][c1] || iceBoard[r2][c2]) return false;
+    if (isObstacleCell(r1, c1) || isObstacleCell(r2, c2)) return false;
     
     let gem1 = board[r1][c1];
     let gem2 = board[r2][c2];
@@ -460,7 +604,7 @@ function shuffleBoard() {
     let movableGems = [];
     for (let r = 0; r < BOARD_SIZE; r++) {
         for (let c = 0; c < BOARD_SIZE; c++) {
-            if (!iceBoard[r][c] && board[r][c] !== null) {
+            if (!isObstacleCell(r, c) && board[r][c] !== null) {
                 movableGems.push(board[r][c]);
             }
         }
@@ -476,7 +620,7 @@ function shuffleBoard() {
     let i = 0;
     for (let r = 0; r < BOARD_SIZE; r++) {
         for (let c = 0; c < BOARD_SIZE; c++) {
-            if (!iceBoard[r][c] && board[r][c] !== null) {
+            if (!isObstacleCell(r, c) && board[r][c] !== null) {
                 board[r][c] = movableGems[i++];
             }
         }

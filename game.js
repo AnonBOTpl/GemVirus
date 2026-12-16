@@ -44,6 +44,9 @@ function startGameMode(mode, levelId = null) {
     gameMode = mode;
     score = 0;
     iceRemaining = 0;
+    coresRemaining = 0;
+    coresTotal = 0;
+    pendingCoreTick = false;
     isGameOver = false;
     isProcessingSwap = false; 
     selectedTile = null;
@@ -83,6 +86,8 @@ function startGameMode(mode, levelId = null) {
         
         movesLeft = currentLevelData.moves;
         iceToSpawn = currentLevelData.iceCount;
+        coresTotal = currentLevelData.coreCount || 0;
+        coresRemaining = coresTotal;
         
         document.getElementById('goal-container').classList.remove('hidden');
         document.getElementById('level-counter-container').classList.remove('hidden');
@@ -95,39 +100,90 @@ function startGameMode(mode, levelId = null) {
         setTimeout(() => createFloatingText(3, 3, descText, "ice-text"), 1000);
     }
 
-    updateScoreUI(1); 
-    generateBoard(iceToSpawn);
+    updateScoreUI(1);
+    // Gruby lod i rdzenie istnieja tylko w Fabule (poziomy 21-30);
+    // pozostale tryby dostaja zera i graja dokladnie jak wczesniej.
+    const thickToSpawn = mode === 'story' ? (currentLevelData.thickIceCount || 0) : 0;
+    const coresToSpawn = mode === 'story' ? (currentLevelData.coreCount || 0) : 0;
+    const coreInterval = mode === 'story' ? (currentLevelData.coreInterval || 3) : 3;
+    const coreStarts = mode === 'story' ? (currentLevelData.coreStartCounters || null) : null;
+    generateBoard(iceToSpawn, thickToSpawn, coresToSpawn, coreInterval, coreStarts);
     while (findMatchGroups().length > 0 || getAvailableMoves().length === 0) {
-        generateBoard(iceToSpawn);
+        generateBoard(iceToSpawn, thickToSpawn, coresToSpawn, coreInterval, coreStarts);
     }
     
     createDOMBoard();
     resetHintTimer();
 }
 
-function generateBoard(iceCount) {
+function generateBoard(iceCount, thickIceCount = 0, coreCount = 0, coreInterval = 3, coreStartCounters = null) {
     board = [];
     iceBoard = [];
-    iceRemaining = iceCount;
+    thickIceBoard = [];
+    coreBoard = [];
+    iceRemaining = iceCount + thickIceCount;
+    coresTotal = coreCount;
+    coresRemaining = coreCount;
 
     for (let r = 0; r < BOARD_SIZE; r++) {
-        let row = []; let iceRow = [];
+        let row = []; let iceRow = []; let thickRow = []; let coreRow = [];
         for (let c = 0; c < BOARD_SIZE; c++) {
             row.push(getRandomGem());
-            iceRow.push(false); 
+            iceRow.push(0);
+            thickRow.push(false);
+            coreRow.push(null);
         }
         board.push(row); iceBoard.push(iceRow);
+        thickIceBoard.push(thickRow); coreBoard.push(coreRow);
     }
 
-    let placed = 0;
-    while(placed < iceCount) {
-        let rr = Math.floor(getRand() * BOARD_SIZE);
-        let cc = Math.floor(getRand() * BOARD_SIZE);
-        if (!iceBoard[rr][cc]) {
-            iceBoard[rr][cc] = true;
-            placed++;
+    // Tasowanie Fisher-Yates na kopii listy - przeszkody wybieramy bez
+    // powtorzen, wiec zawsze powstaje dokladnie tyle, ile liczy cel poziomu
+    // (losowanie ze zwracaniem mogloby przy pechu umiescic mniej lodu,
+    // niz wynosi iceRemaining, i poziom bylby nie do wygrania).
+    const shuffled = (cells) => {
+        const arr = [...cells];
+        for (let i = arr.length - 1; i > 0; i--) {
+            const j = Math.floor(getRand() * (i + 1));
+            [arr[i], arr[j]] = [arr[j], arr[i]];
+        }
+        return arr;
+    };
+
+    // Rdzenie najpierw: z dala od krawedzi (latwiej trafic dopasowaniem
+    // obok i zawsze maja sasiadow do zarazenia), a przy dwoch rdzeniach
+    // trzymamy je z dala od siebie, zeby boss nie byl jedna zbita plama.
+    const interior = [];
+    for (let r = 1; r < BOARD_SIZE - 1; r++)
+        for (let c = 1; c < BOARD_SIZE - 1; c++) interior.push({ r, c });
+    const coreCandidates = shuffled(interior);
+    const placedCores = [];
+    for (let minDist = 4; minDist >= 1 && placedCores.length < coreCount; minDist--) {
+        for (const cell of coreCandidates) {
+            if (placedCores.length >= coreCount) break;
+            if (coreBoard[cell.r][cell.c]) continue;
+            if (placedCores.some(p => Math.abs(p.r - cell.r) + Math.abs(p.c - cell.c) < minDist)) continue;
+            const startCounter = (coreStartCounters && coreStartCounters[placedCores.length])
+                ? coreStartCounters[placedCores.length] : coreInterval;
+            coreBoard[cell.r][cell.c] = { hp: 2, counter: startCounter, interval: coreInterval };
+            placedCores.push(cell);
         }
     }
+
+    // Gruby lod (2 HP), potem zwykly (1 HP) - pola sie nie nakladaja
+    // ani na siebie, ani na rdzenie.
+    const freeCells = [];
+    for (let r = 0; r < BOARD_SIZE; r++)
+        for (let c = 0; c < BOARD_SIZE; c++)
+            if (!coreBoard[r][c]) freeCells.push({ r, c });
+    const obstacleCells = shuffled(freeCells);
+    obstacleCells.slice(0, thickIceCount).forEach(({ r, c }) => {
+        iceBoard[r][c] = 2;
+        thickIceBoard[r][c] = true;
+    });
+    obstacleCells.slice(thickIceCount, thickIceCount + iceCount).forEach(({ r, c }) => {
+        iceBoard[r][c] = 1;
+    });
 }
 
 function getRandomGem() {
@@ -143,7 +199,7 @@ function handleTileClick(clickedDomElement) {
     const c = parseInt(clickedDomElement.dataset.col);
     const clickedTileCoords = { row: r, col: c };
     
-    if (iceBoard[r][c]) {
+    if (isObstacleCell(r, c)) {
         playSound('error');
         clickedDomElement.classList.add('shake');
         setTimeout(() => clickedDomElement.classList.remove('shake'), 300);
@@ -193,7 +249,7 @@ function onSwipeStart(ev, domTile) {
     // Wizualne "zlapanie" klejnotu - obwodka pojawia sie od razu.
     const r = parseInt(domTile.dataset.row);
     const c = parseInt(domTile.dataset.col);
-    if (!iceBoard[r][c]) domTile.classList.add('grabbed');
+    if (!isObstacleCell(r, c)) domTile.classList.add('grabbed');
 }
 
 // Podglad kierunku w trakcie ciagniecia: slabsza obwodka na sasiedzie,
@@ -225,7 +281,7 @@ function getSwipeTarget(startTile, dx, dy) {
     }
     if (target.row < 0 || target.row >= BOARD_SIZE) return null;
     if (target.col < 0 || target.col >= BOARD_SIZE) return null;
-    if (iceBoard[target.row][target.col]) return null;
+    if (isObstacleCell(target.row, target.col)) return null;
     return target;
 }
 
@@ -258,7 +314,7 @@ function onSwipeEnd(ev) {
 
     const r = parseInt(start.tile.dataset.row);
     const c = parseInt(start.tile.dataset.col);
-    if (iceBoard[r][c]) {
+    if (isObstacleCell(r, c)) {
         playSound('error');
         start.tile.classList.add('shake');
         setTimeout(() => start.tile.classList.remove('shake'), 300);

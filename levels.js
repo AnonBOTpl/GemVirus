@@ -19,5 +19,18 @@ const STORY_LEVELS = [
     { id: 17, moves: 25, iceCount: 20, targetScore: 18000, targetIce: 20, desc_en: "Combo master required. Chain everything!", desc_pl: "Potrzebny mistrz combo. Łącz wszystko!" },
     { id: 18, moves: 15, iceCount: 30, targetScore: 8000, targetIce: 30, desc_en: "Nightmare mode! Few moves, massive infection.", desc_pl: "Koszmarny poziom! Mało ruchów, ogromna infekcja." },
     { id: 19, moves: 35, iceCount: 35, targetScore: 20000, targetIce: 35, desc_en: "Final stretch! Score 20k AND kill the virus.", desc_pl: "Ostatnia prosta! 20k punktów I wyeliminuj wirusa." },
-    { id: 20, moves: 40, iceCount: 40, targetScore: 30000, targetIce: 40, desc_en: "🔥 FINAL BOSS: The virus fights back. End it!", desc_pl: "🔥 OSTATNI BOSS: Wirus odpowiada. Zniszcz go!" }
+    { id: 20, moves: 40, iceCount: 40, targetScore: 30000, targetIce: 40, desc_en: "🔥 FINAL BOSS: The virus fights back. End it!", desc_pl: "🔥 OSTATNI BOSS: Wirus odpowiada. Zniszcz go!" },
+    // Rozdział 3 (v1.5): gruby lód 2 HP i rdzeń wirusa.
+    // targetIce = liczba kafelków lodu do zniszczenia (gruby liczy się raz);
+    // na poziomach z rdzeniem targetIce = 0, bo celem jest rdzeń, nie lód.
+    { id: 21, moves: 25, iceCount: 0, thickIceCount: 6, targetScore: 4000, targetIce: 6, desc_en: "Chapter 3! Thick Ice needs TWO hits — or one power-up.", desc_pl: "Rozdział 3! Gruby lód wymaga DWÓCH trafień — albo jednego power-upa." },
+    { id: 22, moves: 30, iceCount: 6, thickIceCount: 10, targetScore: 8000, targetIce: 16, desc_en: "More Thick Ice. Bombs crack it in one blast!", desc_pl: "Więcej grubego lodu. Bomby kruszą go jednym wybuchem!" },
+    { id: 23, moves: 30, iceCount: 4, thickIceCount: 0, coreCount: 1, coreInterval: 4, targetScore: 6000, targetIce: 0, desc_en: "The Virus Core! It infects a neighbour every 4 moves. Destroy it!", desc_pl: "Rdzeń wirusa! Co 4 ruchy zaraża sąsiada. Zniszcz go!" },
+    { id: 24, moves: 32, iceCount: 6, thickIceCount: 4, coreCount: 1, coreInterval: 3, targetScore: 9000, targetIce: 0, desc_en: "The Core spreads faster now — every 3 moves!", desc_pl: "Rdzeń zaraża szybciej — co 3 ruchy!" },
+    { id: 25, moves: 32, iceCount: 8, thickIceCount: 6, coreCount: 1, coreInterval: 3, targetScore: 11000, targetIce: 0, desc_en: "Thick Ice guards the Core. Plan your blasts!", desc_pl: "Gruby lód strzeże rdzenia. Planuj wybuchy!" },
+    { id: 26, moves: 34, iceCount: 8, thickIceCount: 8, coreCount: 1, coreInterval: 3, targetScore: 13000, targetIce: 0, desc_en: "The infection thickens. Kill the Core, ignore the rest!", desc_pl: "Infekcja gęstnieje. Zabij rdzeń, resztę zostaw!" },
+    { id: 27, moves: 30, iceCount: 10, thickIceCount: 8, coreCount: 1, coreInterval: 3, targetScore: 15000, targetIce: 0, desc_en: "Fewer moves, higher goal. No time to waste!", desc_pl: "Mniej ruchów, wyższy cel. Nie ma czasu do stracenia!" },
+    { id: 28, moves: 30, iceCount: 10, thickIceCount: 10, coreCount: 1, coreInterval: 3, targetScore: 17000, targetIce: 0, desc_en: "A frozen fortress around a beating Core.", desc_pl: "Zamarznięta forteca wokół bijącego rdzenia." },
+    { id: 29, moves: 32, iceCount: 12, thickIceCount: 10, coreCount: 1, coreInterval: 3, targetScore: 20000, targetIce: 0, desc_en: "Almost there! Big combos or the Core wins.", desc_pl: "Już prawie! Wielkie combosy albo rdzeń wygrywa." },
+    { id: 30, moves: 45, iceCount: 10, thickIceCount: 10, coreCount: 2, coreInterval: 3, coreStartCounters: [3, 2], targetScore: 25000, targetIce: 0, desc_en: "🔥 BOSS: TWO Virus Cores! Destroy them both!", desc_pl: "🔥 BOSS: DWA rdzenie wirusa! Zniszcz oba!" }
 ];

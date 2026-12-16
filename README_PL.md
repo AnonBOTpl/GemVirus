@@ -25,8 +25,8 @@
   - **Łącz Power-Upy!** Zamień dwa specjalne owoce miejscami, aby wywołać reakcję łańcuchową (np. Armagedon niszczący całą planszę).
 - **Proceduralne Audio:** Wszystkie efekty dźwiękowe są generowane w czasie rzeczywistym przez natywne **Web Audio API** przeglądarki.
 - **4 Tryby Gry:**
-  - **📖 Tryb Fabularny (Story):** Kampania z **20 poziomami** i rosnącym poziomem trudności.
-- **🗺️ Mapa Poziomów i Gwiazdki:** Wybieraj dowolny odblokowany poziom, zdobywaj 1–3 gwiazdki (za zapas ruchów i nadwyżkę punktów) i poprawiaj rekord każdego poziomu. Suma: ⭐ /60.
+  - **📖 Tryb Fabularny (Story):** Kampania z **30 poziomami** i rosnącym poziomem trudności.
+- **🗺️ Mapa Poziomów i Gwiazdki:** Wybieraj dowolny odblokowany poziom, zdobywaj 1–3 gwiazdki (za zapas ruchów i nadwyżkę punktów) i poprawiaj rekord każdego poziomu. Suma: ⭐ /90.
   - **⏱️ Tryb Arcade:** Klasyczne 30 ruchów, walka o High Score z zapisem rekordu.
   - **📅 Wyzwanie Dnia:** Jedna unikalna plansza każdego dnia — taka sama dla wszystkich graczy. Rywalizuj w dziennym rankingu!
   - **☕ Tryb Relaks:** Nieskończona rozgrywka, bez limitu ruchów i bez wirusa.
@@ -43,7 +43,7 @@
 
 1. **Przesuń** owoc w stronę sąsiada, z którym chcesz go zamienić — albo **kliknij** owoc, a potem kliknij sąsiada.
 2. **Ułóż linię 3** (lub więcej) takich samych owoców, aby zniknęły.
-3. **Rozbij Lód!** Układaj dopasowania tuż obok zamrożonych bloków, aby skruszyć lód. Nie ignoruj go, inaczej wirus zaleje planszę.
+3. **Rozbij Lód!** Układaj dopasowania tuż obok zamrożonych bloków, aby skruszyć lód. Nie ignoruj go, inaczej wirus zaleje planszę. W rozdziale 3 **gruby lód** wymaga dwóch trafień (albo jednego power-upa), a **rdzeń wirusa** co kilka ruchów zaraża sąsiada, dopóki go nie zniszczysz.
 4. Gdy skończą się ruchy, pozostałe Power-Upy wybuchają automatycznie. Nie chcesz czekać? Kliknij **⏩ Przyspiesz** — wynik będzie dokładnie taki sam.
 
 ## 🛠️ Uruchomienie Lokalne
@@ -58,6 +58,13 @@ Aby zagrać lokalnie, nie potrzebujesz serwera ani instalacji. Wystarczy przegl�
 3. Gotowe!
 
 ## 📋 Historia Zmian (Changelog)
+
+### v1.5.0
+- **Rozdział 3** — 10 nowych poziomów Fabuły (21–30), 3 rozdziały na mapie poziomów, suma gwiazdek ⭐ /90; ukończenie poziomu 20 odblokowuje 21, także graczom, którzy przeszli dawny finał w v1.4
+- Dodano **gruby lód (2 HP)** — ciemniejszy, z grubszą ramką; pierwsze trafienie go pęka (+25), drugie niszczy (+50), a jeden wybuch power-upa niszczy go od razu
+- Dodano **rdzeń wirusa** — pulsujący kafelek z widocznym licznikiem, który co kilka ruchów zaraża losowego sąsiada lodem (z ostrzeżeniem przy liczniku 1); ma 2 HP, a na poziomach z rdzeniem zwykły lód nie rozprzestrzenia się już sam
+- Poziomy z rdzeniem wygrywa się, niszcząc rdzeń/rdzenie i osiągając cel punktowy — pozostały lód nie musi zniknąć; poziom 30 to boss z **dwoma rdzeniami** o przesuniętych licznikach
+- Nowe przeszkody tylko w rozdziale 3 Fabuły — Arcade, Daily, Relaks i poziomy 1–20 działają dokładnie jak wcześniej
 
 ### v1.4.0
 - Dodano **mapę poziomów** — kafelek Fabuły otwiera mapę 20 poziomów (2 rozdziały, bossowie oznaczeni 🔥), z przyciskiem Kontynuuj i blokadą poziomów jeszcze nieodblokowanych

@@ -3,9 +3,15 @@ const BOARD_SIZE = 8;
 const STARTING_MOVES = 30;
 const GEM_TYPES = ['\uD83C\uDF4E', '\uD83D\uDC8E', '\uD83C\uDF47', '\uD83C\uDF4B', '\uD83C\uDF52']; 
 
-let board = []; 
-let iceBoard = []; 
-let domBoard = []; 
+let board = [];
+// iceBoard trzyma HP lodu: 0 = brak, 1 = zwykly lod (albo pekniety gruby),
+// 2 = gruby lod w pelni sil (v1.5). thickIceBoard pamieta, ktore pola byly
+// grube, zeby pekniety gruby lod (HP 1) wygladal inaczej niz zwykly.
+let iceBoard = [];
+let thickIceBoard = [];
+// coreBoard: null albo { hp, counter, interval } - rdzen wirusa (v1.5).
+let coreBoard = [];
+let domBoard = [];
 
 let selectedTile = null;
 let isProcessingSwap = false; 
@@ -38,6 +44,26 @@ let currentLevelData = null;
 
 let iceBrokenThisTurn = 0;
 let iceRemaining = 0;
+let coresRemaining = 0;
+let coresTotal = 0;
+// Ustawiane przy kazdym zaliczonym ruchu gracza; po zakonczeniu kaskad
+// rdzenie odliczaja dokladnie raz (detonacja koncowa i tasowanie nie licza
+// sie jako ruch gracza).
+let pendingCoreTick = false;
+
+// Pole zablokowane przez lod albo rdzen: nie da sie go zamienic, klejnot
+// pod nim nie spada i nie bierze udzialu w tasowaniu.
+function isObstacleCell(r, c) {
+    return (iceBoard[r] && iceBoard[r][c] > 0)
+        || (coreBoard[r] && !!coreBoard[r][c]);
+}
+
+// Poziom z rdzeniem (tylko Fabula 23-30): zwykly lod sam sie nie
+// rozprzestrzenia, zaraza wylacznie rdzen.
+function isCoreLevel() {
+    return gameMode === 'story' && !!currentLevelData
+        && (currentLevelData.coreCount || 0) > 0;
+}
 
 let hintTimer = null; // Timer for Hint System
 

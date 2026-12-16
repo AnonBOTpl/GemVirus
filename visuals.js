@@ -16,19 +16,39 @@ function getPower(gemStr) { return gemStr && gemStr.includes('-') ? gemStr.split
 
 function applyGemVisuals(tileDom, r, c) {
     const gemString = board[r][c];
-    const isFrozen = iceBoard[r][c];
-    
+    const iceHp = iceBoard[r] ? iceBoard[r][c] : 0;
+    const core = coreBoard[r] ? coreBoard[r][c] : null;
+
+    tileDom.className = 'tile';
+
+    // Rdzen wirusa (v1.5): pulsujacy kafelek z licznikiem do zarazenia.
+    // Klejnot pod nim jest ukryty i nie bierze udzialu w grze.
+    if (core) {
+        tileDom.classList.add('frozen', 'virus-core');
+        if (core.hp <= 1) tileDom.classList.add('core-cracked');
+        if (core.counter === 1) tileDom.classList.add('core-warning');
+        tileDom.innerHTML = '<span class="core-icon">🦠</span>'
+            + `<span class="core-counter">${core.counter}</span>`;
+        return;
+    }
+
     if (!gemString) {
         tileDom.textContent = '';
-        tileDom.className = 'tile';
         return;
     }
     const base = getBase(gemString);
     const power = getPower(gemString);
-    
-    tileDom.className = 'tile'; 
-    if (isFrozen) tileDom.classList.add('frozen'); 
-    
+
+    if (iceHp > 0) {
+        tileDom.classList.add('frozen');
+        // Gruby lod: ciemniejszy i z grubsza ramka; po pierwszym trafieniu
+        // (HP 1) widac pekniecia.
+        if (thickIceBoard[r] && thickIceBoard[r][c]) {
+            tileDom.classList.add('thick-ice');
+            if (iceHp === 1) tileDom.classList.add('ice-cracked');
+        }
+    }
+
     if (power === 'color') {
         tileDom.textContent = '⚡';
         tileDom.classList.add('power-color');
@@ -91,7 +111,9 @@ function updateScoreUI(currentCombo) {
             goalText += `${score}/${currentLevelData.targetScore} `;
         }
         
-        if (currentLevelData.targetIce > 0) {
+        if ((currentLevelData.coreCount || 0) > 0) {
+            goalText += `🦠 ${coresTotal - coresRemaining}/${coresTotal}`;
+        } else if (currentLevelData.targetIce > 0) {
             let totalIceEverExisted = currentLevelData.targetIce + (currentLevelData.virusSpawned || 0);
             let iceDestroyed = totalIceEverExisted - iceRemaining;
             if (iceDestroyed < 0) iceDestroyed = 0; 

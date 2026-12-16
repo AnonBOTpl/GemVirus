@@ -110,6 +110,34 @@ body.theme-gray .tile.selected:not(.power-color):not(.frozen) { background-color
 .tile.ice-break { animation: shatter 0.3s forwards; }
 @keyframes shatter { 0% { transform: scale(1); filter: brightness(1); } 50% { transform: scale(1.1) rotate(5deg); filter: brightness(1.5); } 100% { transform: scale(1); filter: brightness(1); border-color: transparent; } }
 
+/* Gruby lod 2 HP (v1.5): ciemniejszy, grubsza ramka; pekniety pokazuje rysy */
+.tile.thick-ice { background-color: #5dade2; border: 4px solid #1a5276; box-shadow: 0 4px 0px #1a5276, inset 0 0 18px rgba(26,82,118,0.55); }
+.tile.thick-ice:active { box-shadow: 0 4px 0px #1a5276, inset 0 0 18px rgba(26,82,118,0.55); }
+.tile.ice-cracked::before { background:
+    linear-gradient(115deg, transparent 46%, rgba(255,255,255,0.95) 48%, rgba(26,82,118,0.8) 50%, transparent 53%),
+    linear-gradient(25deg, transparent 58%, rgba(255,255,255,0.9) 60%, rgba(26,82,118,0.75) 62%, transparent 65%),
+    linear-gradient(160deg, transparent 30%, rgba(255,255,255,0.85) 32%, transparent 35%),
+    linear-gradient(135deg, rgba(255,255,255,0.45) 0%, rgba(255,255,255,0) 50%, rgba(255,255,255,0.2) 100%); }
+.tile.ice-crack-hit { animation: crack-hit 0.3s ease-in-out; }
+@keyframes crack-hit { 0% { transform: scale(1); } 40% { transform: scale(1.08) rotate(-3deg); filter: brightness(1.4); } 100% { transform: scale(1); } }
+
+/* Rdzen wirusa (v1.5): pulsuje, licznik w rogu, ostrzezenie przy 1 */
+.tile.virus-core { background: radial-gradient(circle at 50% 42%, #58d68d 0%, #229954 45%, #145a32 100%); border: 3px solid #82e0aa; cursor: not-allowed; box-shadow: 0 4px 0px #145a32, 0 0 14px rgba(46,204,113,0.65); animation: core-pulse 1.4s ease-in-out infinite; }
+.tile.virus-core::before { background: radial-gradient(circle, rgba(255,255,255,0.35) 0%, rgba(255,255,255,0) 55%); }
+.tile.virus-core:active { box-shadow: 0 4px 0px #145a32, 0 0 14px rgba(46,204,113,0.65); }
+.tile.virus-core .core-icon { font-size: 1.9rem; line-height: 1; filter: drop-shadow(0 2px 3px rgba(0,0,0,0.45)); }
+.tile.virus-core .core-counter { position: absolute; top: -6px; right: -6px; min-width: 22px; height: 22px; padding: 0 4px; border-radius: 11px; background-color: #ecf0f1; color: #145a32; border: 2px solid #229954; font-size: 0.85rem; font-weight: bold; display: flex; align-items: center; justify-content: center; z-index: 6; box-shadow: 0 2px 5px rgba(0,0,0,0.4); }
+.tile.virus-core.core-cracked { filter: saturate(0.65) brightness(0.92); }
+.tile.virus-core.core-cracked::before { background:
+    linear-gradient(115deg, transparent 46%, rgba(255,255,255,0.9) 48%, rgba(0,0,0,0.55) 50%, transparent 53%),
+    linear-gradient(30deg, transparent 60%, rgba(255,255,255,0.8) 62%, transparent 65%); }
+.tile.virus-core.core-warning { border-color: #e74c3c; animation: core-warning-pulse 0.55s ease-in-out infinite; }
+.tile.virus-core.core-warning .core-counter { background-color: #e74c3c; color: #fff; border-color: #fff; }
+@keyframes core-pulse { 0%, 100% { box-shadow: 0 4px 0px #145a32, 0 0 8px rgba(46,204,113,0.45); } 50% { box-shadow: 0 4px 0px #145a32, 0 0 20px rgba(46,204,113,0.9); } }
+@keyframes core-warning-pulse { 0%, 100% { box-shadow: 0 4px 0px #7b241c, 0 0 8px rgba(231,76,60,0.5); } 50% { box-shadow: 0 4px 0px #7b241c, 0 0 24px rgba(231,76,60,1); } }
+.core-text { color: #82e0aa; text-shadow: 0px 3px 0px #145a32, 0px 0px 10px rgba(0,0,0,0.5); }
+.core-warning-text { color: #ff6b5e; font-size: 1.25rem; white-space: nowrap; text-shadow: 0px 3px 0px #7b241c, 0px 0px 10px rgba(0,0,0,0.6); }
+
 /* Error Shake */
 @keyframes shake { 0% { transform: translateX(0); } 25% { transform: translateX(-5px) rotate(-5deg); } 50% { transform: translateX(5px) rotate(5deg); } 75% { transform: translateX(-5px) rotate(-5deg); } 100% { transform: translateX(0); } }
 .tile.shake { animation: shake 0.3s ease-in-out; background-color: #e74c3c; }
