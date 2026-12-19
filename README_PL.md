@@ -65,6 +65,11 @@ Aby zagrać lokalnie, nie potrzebujesz serwera ani instalacji. Wystarczy przegl�
 
 ## 📋 Historia Zmian (Changelog)
 
+### v2.0.1
+- **Stabilny HUD na telefonach:** mnożnik combo rośnie transformem zamiast większą czcionką, a pasek statystyk ma stałą wysokość i zarezerwowane miejsce na liczby — cała gra nie zmienia już wysokości, gdy zmienia się combo
+- **Przycisk instalacji:** Chrome (PC/Android) pokazuje w menu głównym „📲 Zainstaluj grę”, gdy przeglądarka pozwala zainstalować PWA; na iPhonie/iPadzie przycisk pokazuje instrukcję Udostępnij → Dodaj do ekranu początkowego. Po instalacji przycisk znika
+- **Odporniejszy ranking:** pobieranie wyników ponawia się raz automatycznie, czeka do 12 s, a komunikat błędu zawiera małą diagnostykę (kod HTTP / timeout / network), żeby odróżnić blokadę połączenia od awarii serwera
+
 ### v2.0.0 — Wersja Ostateczna
 - **Boostery po jednym na rundę:** Fabuła i Arcade zaczynają każdą rundę z Młotkiem, Zamianą i +5 ruchami. Globalny ekwipunek i nagrody boosterowe zniknęły (osiągnięcia zostają jako odznaki) — lekka ulga na trudniejszych późniejszych poziomach
 - **Izolacja sesji:** restart albo powrót do menu w trakcie animacji nie pozwala już starej partii działać w nowej

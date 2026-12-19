@@ -86,14 +86,20 @@ button, select, input { font-family: inherit; }
 
 /* Stats Board */
 #stats-board { display: flex; justify-content: space-between; align-items: center;
-    width: var(--board-size); min-height: 50px; background: linear-gradient(180deg, var(--panel-2), var(--panel));
+    width: var(--board-size); height: 50px; min-height: 50px; line-height: 1.2; overflow: hidden; background: linear-gradient(180deg, var(--panel-2), var(--panel));
     border: 1px solid var(--line); padding: 8px 12px; border-radius: var(--radius);
     box-shadow: 0 8px 22px rgba(0,0,0,0.35); font-size: 0.9rem; font-weight: 700;
     font-variant-numeric: tabular-nums; flex-wrap: nowrap; gap: 6px; }
-.stat-box { white-space: nowrap; color: var(--text); }
+.stat-box { white-space: nowrap; color: var(--text); line-height: 1.2; }
+#score-display, #best-display { display: inline-block; min-width: 6ch; text-align: right; }
+#goal-display { display: inline-block; min-width: 12ch; }
+#level-counter-display { display: inline-block; min-width: 5ch; text-align: center; }
+#moves-display { display: inline-block; min-width: 3ch; text-align: center; }
 #best-display { color: var(--orange); }
-.combo-text { color: var(--yellow); transition: all 0.2s; }
-.combo-active { color: var(--red); font-size: 1.3rem; text-shadow: 0 0 12px rgba(248, 113, 113, 0.8); }
+.combo-text { display: inline-block; min-width: 3.2ch; text-align: center;
+    color: var(--yellow); transition: transform 0.2s, color 0.2s; }
+.combo-active { color: var(--red); transform: scale(1.35);
+    text-shadow: 0 0 12px rgba(248, 113, 113, 0.8); }
 #moves-display { color: var(--teal); }
 #moves-display.low-moves { color: var(--red); animation: pulse 1s infinite; }
 @keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.12); } 100% { transform: scale(1); } }
@@ -362,7 +368,7 @@ button, select, input { font-family: inherit; }
         grid-template-areas: "board stats" "board boosters" "board controls";
         column-gap: 10px; row-gap: 8px; padding: 8px; }
     #game-board { grid-area: board; }
-    #stats-board { grid-area: stats; width: 196px; flex-wrap: wrap; min-height: 0;
+    #stats-board { grid-area: stats; width: 196px; flex-wrap: wrap; height: 104px; min-height: 104px; align-content: center;
         justify-content: flex-start; font-size: 0.82rem; }
     #booster-bar { grid-area: boosters; width: 196px; flex-wrap: wrap; min-height: 0; }
     .bottom-controls { grid-area: controls; width: 196px; flex-wrap: wrap; }
@@ -377,7 +383,7 @@ button, select, input { font-family: inherit; }
 @media (orientation: portrait) and (max-height: 560px) {
     :root { --chrome-h: 164px; }
     .game-container { gap: 6px; padding: 6px; }
-    #stats-board { min-height: 42px; font-size: 0.8rem; }
+    #stats-board { height: 42px; min-height: 42px; font-size: 0.8rem; }
     #booster-bar { min-height: 50px; padding: 5px 10px; }
     .booster-btn { height: 40px; width: 52px; font-size: 1.3rem; }
     .bottom-controls .btn { min-height: 40px; padding: 7px 12px; }
@@ -483,13 +489,14 @@ body.no-boosters { --chrome-h: 128px; }
 @media (max-width: 480px) {
     :root { --chrome-h: 238px; }
     body.no-boosters { --chrome-h: 170px; }
-    #stats-board { flex-wrap: wrap; font-size: 0.8rem; padding: 7px 9px; row-gap: 3px; }
+    #stats-board { flex-wrap: wrap; align-content: center; height: 54px; min-height: 54px;
+        font-size: 0.8rem; padding: 7px 9px; row-gap: 3px; }
     .stat-box { flex: 1 1 30%; text-align: center; }
     #booster-label { display: none; }
     #level-banner { top: 104px; font-size: 0.92rem; }
 }
 @media (max-width: 360px) {
-    #stats-board { font-size: 0.74rem; }
+    #stats-board { height: 50px; min-height: 50px; font-size: 0.74rem; }
     .bottom-controls { gap: 8px; }
     .menu-secondary { grid-template-columns: 1fr 1fr; gap: 8px; }
     .secondary-btn { font-size: 0.9rem; }
@@ -499,3 +506,7 @@ body.no-boosters { --chrome-h: 128px; }
     body.no-boosters { --chrome-h: 140px; }
     #level-banner { top: 92px; }
 }
+
+/* v2.0.1: przycisk instalacji PWA */
+#install-btn { grid-column: 1 / -1; border-color: rgba(74, 222, 128, 0.65);
+    background: linear-gradient(180deg, rgba(34,197,94,0.28), rgba(20,83,45,0.35)); }

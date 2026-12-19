@@ -694,6 +694,72 @@ function applySettings() {
     if (typeof updateMusicMode === 'function') updateMusicMode();
 }
 
+
+// --- INSTALACJA PWA (v2.0.1) ---
+// Chrome (PC/Android): beforeinstallprompt -> wlasny przycisk w menu.
+// iOS Safari nie ma tego zdarzenia: przycisk pokazuje instrukcje.
+// W trybie standalone (zainstalowana) przycisk jest ukryty.
+let deferredInstallPrompt = null;
+
+function isStandaloneApp() {
+    try {
+        if (typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+            && window.matchMedia('(display-mode: standalone)').matches) return true;
+    } catch (e) {}
+    return typeof navigator !== 'undefined' && navigator.standalone === true;
+}
+
+function isIosDevice() {
+    if (typeof navigator === 'undefined') return false;
+    const ua = navigator.userAgent || '';
+    return /iPhone|iPad|iPod/i.test(ua)
+        || (navigator.platform === 'MacIntel' && (navigator.maxTouchPoints || 0) > 1);
+}
+
+function updateInstallButton() {
+    const btn = document.getElementById('install-btn');
+    if (!btn) return;
+    const show = !isStandaloneApp() && (!!deferredInstallPrompt || isIosDevice());
+    btn.classList.toggle('hidden', !show);
+}
+
+function handleBeforeInstallPrompt(event) {
+    if (event && event.preventDefault) event.preventDefault();
+    deferredInstallPrompt = event || null;
+    updateInstallButton();
+}
+
+async function installGame() {
+    if (deferredInstallPrompt) {
+        const promptEvent = deferredInstallPrompt;
+        deferredInstallPrompt = null;
+        updateInstallButton();
+        try {
+            await promptEvent.prompt();
+            if (promptEvent.userChoice) await promptEvent.userChoice;
+        } catch (e) {}
+        updateInstallButton();
+        return;
+    }
+    if (isIosDevice() && !isStandaloneApp()) {
+        if (typeof openModal === 'function') openModal('install-modal');
+        else document.getElementById('install-modal').classList.remove('hidden');
+    }
+}
+
+function closeInstallHelp() {
+    if (typeof closeModal === 'function') closeModal('install-modal');
+    else document.getElementById('install-modal').classList.add('hidden');
+}
+
+if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+    window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
+    window.addEventListener('appinstalled', () => {
+        deferredInstallPrompt = null;
+        updateInstallButton();
+    });
+}
+
 // Boot up listeners
 document.body.addEventListener('click', initAudio, { once: true });
 // Dzwiek przyciskow menu i modali (v1.9) - kafelki i boostery maja wlasne.
@@ -722,6 +788,7 @@ document.getElementById('menu-return-btn').addEventListener('click', returnToMen
 
 document.addEventListener('DOMContentLoaded', () => {
     applySettings(); // Boot initial settings
+    updateInstallButton();
     updateCampaignUI(); // Pokaz zapisany postep i ewentualny przycisk resetu
 });
 // --- MAPA POZIOMÓW (v1.4) ---

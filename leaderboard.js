@@ -92,7 +92,8 @@ function editNick() {
 // Endpoint rankingu w jednym miejscu — gotowy na podmiane na proxy
 // (decyzja o rotacji klucza/proxy odlozona; v2.0 etap 1 tylko guardy).
 const LEADERBOARD_ENDPOINT = JSONBIN_URL;
-const LEADERBOARD_TIMEOUT_MS = 8000;
+const LEADERBOARD_TIMEOUT_MS = 12000;
+const LEADERBOARD_RETRY_DELAY_MS = 700;
 
 function sanitizeScores(raw) {
     if (!Array.isArray(raw)) return null; // zly ksztalt danych = blad, nie pusty ranking
@@ -113,34 +114,63 @@ function sanitizeScores(raw) {
 async function leaderboardFetch(url, options = {}) {
     const controller = typeof AbortController !== 'undefined'
         ? new AbortController() : null;
+    let timedOut = false;
     const timer = controller
-        ? setTimeout(() => controller.abort(), LEADERBOARD_TIMEOUT_MS) : null;
+        ? setTimeout(() => { timedOut = true; controller.abort(); },
+                     LEADERBOARD_TIMEOUT_MS) : null;
     try {
         const res = await fetch(url, {
             ...options,
             headers: { 'X-Access-Key': JSONBIN_API_KEY, ...(options.headers || {}) },
             signal: controller ? controller.signal : undefined
         });
-        if (!res.ok) throw new Error('Leaderboard HTTP ' + res.status);
+        if (!res.ok) {
+            const err = new Error('Leaderboard HTTP ' + res.status);
+            err.diagnostic = 'HTTP ' + res.status;
+            throw err;
+        }
         return res;
+    } catch (e) {
+        if (!e.diagnostic) {
+            e.diagnostic = (timedOut || e.name === 'AbortError')
+                ? 'timeout' : 'network';
+        }
+        throw e;
     } finally {
         if (timer) clearTimeout(timer);
     }
 }
 
-// Zwraca { ok, scores }: ok=false przy bledzie sieci/HTTP/ksztaltu danych,
-// zeby UI odroznialo blad pobrania od naprawde pustego rankingu.
+// Zwraca { ok, scores, error }: ok=false przy bledzie sieci/HTTP/ksztaltu
+// danych, zeby UI odroznialo blad pobrania od naprawde pustego rankingu.
+// v2.0.1: jedna automatyczna ponowna proba po krotkiej przerwie (sieci
+// graczy/adblocki czasem ubijaja pierwsze zapytanie) + diagnostyka bledu
+// (HTTP kod / timeout / network / bad data) do malego dopisku w modalu.
 async function fetchScoresResult() {
-    try {
-        const res = await leaderboardFetch(LEADERBOARD_ENDPOINT + '/latest');
-        const data = await res.json();
-        const scores = sanitizeScores(data && data.record ? data.record.scores : null);
-        if (scores === null) throw new Error('Leaderboard: bad data shape');
-        return { ok: true, scores };
-    } catch (e) {
-        console.error('Leaderboard fetch error:', e);
-        return { ok: false, scores: [] };
+    let lastError = null;
+    for (let attempt = 0; attempt < 2; attempt++) {
+        if (attempt > 0) {
+            await new Promise(resolve =>
+                setTimeout(resolve, LEADERBOARD_RETRY_DELAY_MS));
+        }
+        try {
+            const res = await leaderboardFetch(LEADERBOARD_ENDPOINT + '/latest');
+            const data = await res.json();
+            const scores = sanitizeScores(
+                data && data.record ? data.record.scores : null);
+            if (scores === null) {
+                const err = new Error('Leaderboard: bad data shape');
+                err.diagnostic = 'bad data';
+                throw err;
+            }
+            return { ok: true, scores, error: null };
+        } catch (e) {
+            lastError = e;
+        }
     }
+    console.error('Leaderboard fetch error:', lastError);
+    return { ok: false, scores: [],
+             error: (lastError && lastError.diagnostic) || 'network' };
 }
 
 async function fetchScores() {
@@ -214,7 +244,10 @@ async function showLeaderboard(mode = 'arcade') {
     }
 
     if (!result.ok) {
-        tbody.innerHTML = `<tr><td colspan="4" style="text-align:center;padding:20px;">${t('leaderboard_error')}</td></tr>`;
+        const diag = result.error
+            ? `<div style="font-size:0.75rem;opacity:0.65;margin-top:6px;">(${escapeHtml(result.error)})</div>`
+            : '';
+        tbody.innerHTML = `<tr><td colspan="4" style="text-align:center;padding:20px;">${t('leaderboard_error')}${diag}</td></tr>`;
         return;
     }
     if (filtered.length === 0) {

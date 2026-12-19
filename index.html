@@ -162,12 +162,15 @@
                 <button class="btn secondary-btn" onclick="openSettings()">
                     <span data-i18n="settings_btn">⚙️ Settings</span>
                 </button>
+                <button id="install-btn" class="btn secondary-btn hidden" onclick="installGame()">
+                    <span data-i18n="install_game">📲 Install game</span>
+                </button>
             </div>
             
             <!-- Credits Footer -->
             <div class="credits-footer">
                 <span data-i18n="created_by">Created by</span> <strong>AnonBOTpl</strong> |
-                <a href="https://github.com/AnonBOTpl/GemVirus" target="_blank" data-i18n="github_repo">GitHub Repository</a> | v2.0.0
+                <a href="https://github.com/AnonBOTpl/GemVirus" target="_blank" data-i18n="github_repo">GitHub Repository</a> | v2.0.1
             </div>
         </div>
     </div>
@@ -235,6 +238,15 @@
             <h2 data-i18n="help_title">❓ How to Play</h2>
             <div id="help-sections"></div>
             <button class="btn" onclick="closeHelp()" style="width: 100%;" data-i18n="close_btn">Close</button>
+        </div>
+    </div>
+
+    <!-- Instrukcja instalacji iOS (v2.0.1) -->
+    <div id="install-modal" class="modal hidden" role="dialog" aria-modal="true">
+        <div class="modal-content">
+            <h2 data-i18n="install_ios_title">📲 Install game</h2>
+            <p data-i18n="install_ios_text">Tap Share, then “Add to Home Screen”.</p>
+            <button class="btn" onclick="closeInstallHelp()" style="width: 100%;" data-i18n="close_btn">Close</button>
         </div>
     </div>
 

@@ -67,6 +67,11 @@ To run the game locally, you just need a web browser! No installation required.
 
 ## 📋 Changelog
 
+### v2.0.1
+- **Stable HUD on phones:** the combo multiplier now grows with a transform instead of a bigger font, and the stats bar has a fixed height with reserved space for numbers — the whole game no longer resizes vertically when the combo changes
+- **Install button:** Chrome (PC/Android) offers “📲 Install game” in the main menu when the browser allows PWA installation; on iPhone/iPad the button shows the Share → Add to Home Screen instructions. Hidden once installed
+- **Leaderboard resilience:** score download retries once automatically, waits up to 12 s, and the error message now includes a small diagnostic (HTTP code / timeout / network) to tell a blocked connection from a server problem
+
 ### v2.0.0 — The Definitive Edition
 - **Boosters, one of each per round:** Story and Arcade now start every round with a Hammer, a Swap and +5 Moves. The global inventory and booster rewards are gone (achievements stay as badges) — a small relief on the harder late levels
 - **Session isolation:** restarting or going back to the menu mid-animation can no longer let the old game leak into the new one
