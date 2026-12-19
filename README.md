@@ -67,6 +67,9 @@ To run the game locally, you just need a web browser! No installation required.
 
 ## 📋 Changelog
 
+### v2.0.3
+- In-game confirmation dialog instead of native confirm() (blocked in iframes such as itch.io, which prevented quitting to menu).
+
 ### v2.0.2
 - PNG PWA icons (192/512/maskable) so Chrome offers installation; install button now appears on PC and Android.
 

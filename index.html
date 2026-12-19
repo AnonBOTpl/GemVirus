@@ -170,7 +170,7 @@
             <!-- Credits Footer -->
             <div class="credits-footer">
                 <span data-i18n="created_by">Created by</span> <strong>AnonBOTpl</strong> |
-                <a href="https://github.com/AnonBOTpl/GemVirus" target="_blank" data-i18n="github_repo">GitHub Repository</a> | v2.0.2
+                <a href="https://github.com/AnonBOTpl/GemVirus" target="_blank" data-i18n="github_repo">GitHub Repository</a> | v2.0.3
             </div>
         </div>
     </div>
@@ -247,6 +247,17 @@
             <h2 data-i18n="install_ios_title">📲 Install game</h2>
             <p data-i18n="install_ios_text">Tap Share, then “Add to Home Screen”.</p>
             <button class="btn" onclick="closeInstallHelp()" style="width: 100%;" data-i18n="close_btn">Close</button>
+        </div>
+    </div>
+
+    <!-- Potwierdzenie w grze (v2.0.3): natywne confirm() jest blokowane w iframe itch.io -->
+    <div id="confirm-modal" class="modal hidden" role="dialog" aria-modal="true">
+        <div class="modal-content">
+            <p id="confirm-modal-text" style="white-space: pre-line;"></p>
+            <div style="display:flex; gap:10px;">
+                <button class="btn" id="confirm-modal-yes" onclick="answerConfirm(true)" style="flex:1;" data-i18n="confirm_yes">Yes</button>
+                <button class="btn secondary-btn" onclick="answerConfirm(false)" style="flex:1;" data-i18n="nick_cancel">Cancel</button>
+            </div>
         </div>
     </div>
 

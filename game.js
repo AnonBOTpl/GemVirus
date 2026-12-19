@@ -605,17 +605,35 @@ function highlightSelectedTile() {
     }
 }
 
-function returnToMenu() {
+// Potwierdzenie wlasnym modalem gry (v2.0.3). Natywne confirm() jest
+// blokowane w iframe bez allow-modals (np. itch.io) i zwraca false,
+// przez co nie dalo sie wyjsc do menu ani zresetowac kampanii.
+let confirmCallback = null;
+function askConfirm(message, onYes) {
+    const textEl = document.getElementById('confirm-modal-text');
+    if (!textEl) { if (onYes) onYes(); return; }
+    textEl.textContent = message;
+    confirmCallback = onYes || null;
+    openModal('confirm-modal');
+}
+function answerConfirm(yes) {
+    closeModal('confirm-modal');
+    const cb = confirmCallback;
+    confirmCallback = null;
+    if (yes && cb) cb();
+}
+
+function returnToMenu(force) {
     initAudio();
     if (hintTimer) clearTimeout(hintTimer);
     
     // Ostrzegamy tylko o utracie TRWAJACEJ partii - postep kampanii jest juz
     // zapisywany, wiec powrot do menu go nie kasuje.
-    let shouldWarn = !isGameOver && (gameMode === 'story' || gameMode === 'arcade');
+    let shouldWarn = !force && !isGameOver && (gameMode === 'story' || gameMode === 'arcade');
 
     if (shouldWarn) {
-        const confirmExit = confirm(t('confirm_quit'));
-        if (!confirmExit) return;
+        askConfirm(t('confirm_quit'), () => returnToMenu(true));
+        return;
     }
 
     // Koniec sesji: timery partii nie dzialaja w menu (v2.0 etap 1).
@@ -656,11 +674,11 @@ function confirmResetCampaign(event) {
     // resetu odpalilo takze rozgrywke.
     if (event) event.stopPropagation();
     initAudio();
-    if (confirm(t('confirm_reset'))) {
+    askConfirm(t('confirm_reset'), () => {
         resetCampaignProgress();
         if (typeof clearLevelProgress === 'function') clearLevelProgress();
         updateCampaignUI();
-    }
+    });
 }
 
 // --- SETTINGS LOGIC ---

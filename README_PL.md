@@ -65,6 +65,9 @@ Aby zagrać lokalnie, nie potrzebujesz serwera ani instalacji. Wystarczy przegl�
 
 ## 📋 Historia Zmian (Changelog)
 
+### v2.0.3
+- Potwierdzenia własnym modalem gry zamiast natywnego confirm() (blokowanego w iframe, np. itch.io, co uniemożliwiało wyjście do menu).
+
 ### v2.0.2
 - Ikony PNG PWA (192/512/maskable), dzięki którym Chrome oferuje instalację; przycisk instalacji pojawia się na PC i Androidzie.
 
