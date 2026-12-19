@@ -801,8 +801,8 @@ document.getElementById('next-level-btn').addEventListener('click', () => {
     closeModal('game-over-modal');
     startGameMode('story', currentLevelData.id + 1);
 });
-document.getElementById('menu-btn').addEventListener('click', returnToMenu);
-document.getElementById('menu-return-btn').addEventListener('click', returnToMenu);
+document.getElementById('menu-btn').addEventListener('click', () => returnToMenu());
+document.getElementById('menu-return-btn').addEventListener('click', () => returnToMenu());
 
 document.addEventListener('DOMContentLoaded', () => {
     applySettings(); // Boot initial settings
