@@ -261,6 +261,14 @@ function processDestruction(groups, comboMultiplier, swapCoords = []) {
         createFloatingText(centerR, centerC, `+${pointsEarned}`);
     }
 
+    // Czasteczki/fale (v1.8) — czysto wizualne, przed wyzerowaniem planszy,
+    // zeby znac kolory i power-upy niszczonych owocow.
+    if (typeof spawnDestructionEffects === 'function') {
+        spawnDestructionEffects(
+            finalDestroyList.map(coord => ({ r: coord.r, c: coord.c, gem: board[coord.r][coord.c] })),
+            comboMultiplier);
+    }
+
     finalDestroyList.forEach(coord => {
         board[coord.r][coord.c] = null;
         const domTile = domBoard[coord.r][coord.c];
@@ -273,7 +281,8 @@ function processDestruction(groups, comboMultiplier, swapCoords = []) {
         const tile = document.createElement('div'); applyGemVisuals(tile, spawn.r, spawn.c); 
         attachTileControls(tile);
         document.getElementById('game-board').appendChild(tile); domBoard[spawn.r][spawn.c] = tile;
-        updateTilePosition(tile, spawn.r, spawn.c); tile.style.transform = 'scale(0)'; setTimeout(() => { tile.style.transform = 'scale(1)'; }, animDelay(50));
+        updateTilePosition(tile, spawn.r, spawn.c); tile.classList.add('spawn-pop');
+        setTimeout(() => tile.classList.remove('spawn-pop'), animDelay(380));
     });
 
     setTimeout(() => { applyGravity(); setTimeout(() => { spawnNewGems();
@@ -332,6 +341,7 @@ function damageObstacle(r, c, dmg) {
             score += 100;
             if (typeof recordCoreDestroyed === 'function') recordCoreDestroyed();
             createFloatingText(r, c, t('core_destroyed'), "core-text");
+            if (typeof spawnObstacleEffects === 'function') spawnObstacleEffects(r, c, 'core', true);
             playSound('explosion');
             if (domTile) {
                 domTile.classList.add('ice-break');
@@ -340,6 +350,7 @@ function damageObstacle(r, c, dmg) {
         } else {
             score += 25;
             createFloatingText(r, c, "+25", "core-text");
+            if (typeof spawnObstacleEffects === 'function') spawnObstacleEffects(r, c, 'core', false);
             if (domTile) {
                 applyGemVisuals(domTile, r, c);
                 domTile.classList.add('ice-crack-hit');
@@ -357,6 +368,7 @@ function damageObstacle(r, c, dmg) {
         score += 50;
         if (typeof recordIceDestroyed === 'function') recordIceDestroyed(1);
         createFloatingText(r, c, "+50", "ice-text");
+        if (typeof spawnObstacleEffects === 'function') spawnObstacleEffects(r, c, 'ice', true);
         if (domTile) {
             domTile.classList.add('ice-break');
             setTimeout(() => { domTile.classList.remove('ice-break'); applyGemVisuals(domTile, r, c); }, animDelay(300));
@@ -365,6 +377,7 @@ function damageObstacle(r, c, dmg) {
         // Gruby lod pekl, ale jeszcze trzyma.
         score += 25;
         createFloatingText(r, c, "+25", "ice-text");
+        if (typeof spawnObstacleEffects === 'function') spawnObstacleEffects(r, c, 'ice', false);
         if (domTile) {
             applyGemVisuals(domTile, r, c);
             domTile.classList.add('ice-crack-hit');

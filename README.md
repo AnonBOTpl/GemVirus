@@ -65,6 +65,11 @@ To run the game locally, you just need a web browser! No installation required.
 
 ## 📋 Changelog
 
+### v1.8.0 — SVG Graphics & Particles
+- **Hand-drawn SVG fruit:** apples, gems, grapes, lemons and cherries are now vector icons drawn in code (gradients and gloss, dark-lab style) instead of emoji — they look identical on every system and stay sharp at any board size. Bombs and cross bombs are badges in the tile corner, so the fruit color underneath stays visible; lightning replaces the fruit. Ice is a translucent cracked layer over the fruit, thick ice has a heavier frame and more cracks, and the Virus Core is a spiky green virus with its counter
+- **Particles and juice:** destroyed fruit bursts into particles in its own color, bombs and cross bombs explode with a shockwave and a subtle board shake, lightning flashes, ice breaks into shards, the Core pulses and bursts when destroyed, and combos ring out from the center. All effects are pure code (no external assets), respect `prefers-reduced-motion`, and speed up with the endgame "Speed up" button without affecting game logic
+- Sounds unchanged — a separate discussion
+
 ### v1.7.1
 - **End-of-level detonation in Story:** when you meet a level goal with moves to spare, the remaining bombs/power-ups on the board now detonate first (one by one, with cascades) and only then does the victory screen appear — their points count toward your score, stars and level record. Previously they only fired when you ran out of moves. Arcade/Daily are unchanged, and the deadlock shuffle no longer interrupts the final detonation
 - **Leftover moves become bombs:** in Story, moves you didn't need no longer go to waste — after meeting the goal they count down in the HUD and each one turns a random fruit into a bomb (up to 12; every move beyond that is worth +100 points), then everything detonates. Stars and your best-moves record still count the moves you had left

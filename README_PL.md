@@ -63,6 +63,11 @@ Aby zagrać lokalnie, nie potrzebujesz serwera ani instalacji. Wystarczy przegl�
 
 ## 📋 Historia Zmian (Changelog)
 
+### v1.8.0 — Grafiki SVG i cząsteczki
+- **Owoce rysowane jako SVG:** jabłka, klejnoty, winogrona, cytryny i wiśnie to teraz ikony wektorowe rysowane kodem (gradienty i połysk, styl mrocznego laboratorium) zamiast emoji — wyglądają tak samo na każdym systemie i są ostre przy każdej wielkości planszy. Bomba i krzyż to odznaki w rogu kafelka, więc kolor owocu pod spodem nadal widać; błyskawica zastępuje owoc. Lód to półprzezroczysta warstwa z pęknięciami nad owocem, gruby lód ma grubszą ramkę i więcej pęknięć, a rdzeń wirusa to zielony wirus z kolcami i licznikiem
+- **Cząsteczki i efekty:** zniszczony owoc rozpryskuje się cząsteczkami w swoim kolorze, bomba i krzyż wybuchają z falą uderzeniową i subtelnym trzęsieniem planszy, błyskawica błyska, lód pęka na odłamki, rdzeń pulsuje i wybucha po zniszczeniu, a combo rozchodzi się pierścieniem od środka. Wszystkie efekty to czysty kod (bez zewnętrznych assetów), szanują `prefers-reduced-motion` i przyspieszają razem z przyciskiem „Przyspiesz”, nie wpływając na logikę gry
+- Dźwięki bez zmian — osobna dyskusja
+
 ### v1.7.1
 - **Detonacja na koniec poziomu w Fabule:** gdy spełnisz cel poziomu z zapasem ruchów, pozostałe bomby/power-upy na planszy najpierw detonują (jeden po drugim, z kaskadami), a dopiero potem pokazuje się ekran wygranej — ich punkty wliczają się do wyniku, gwiazdek i rekordu poziomu. Wcześniej wystrzeliwały tylko po wyczerpaniu ruchów. Arcade/Daily bez zmian, a tasowanie przy braku ruchów nie przerywa już końcowej detonacji
 - **Pozostałe ruchy zamieniają się w bomby:** w Fabule niewykorzystane ruchy nie przepadają — po spełnieniu celu odliczają się w HUD i każdy zamienia losowy owoc w bombę (maks. 12; każdy kolejny ruch to +100 pkt), a potem wszystko detonuje. Gwiazdki i rekord zapasu ruchów nadal liczą się od ruchów, które Ci zostały

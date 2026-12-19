@@ -14,6 +14,45 @@ function createFloatingText(r, c, text, colorClass = '') {
 function getBase(gemStr) { return gemStr ? gemStr.split('-')[0] : null; }
 function getPower(gemStr) { return gemStr && gemStr.includes('-') ? gemStr.split('-')[1] : 'none'; }
 
+// ── GRAFIKI SVG PLANSZY (v1.8) ─────────────────────────────────────────────
+// Logika gry trzyma te same stringi (emoji z GEM_TYPES + sufiks power-upa);
+// zmienia sie tylko renderowanie: owoc to ikona SVG ze sprite'a w index.html,
+// bomba/krzyz to odznaka w rogu na tle owocu (kolor nadal widoczny),
+// blyskawica zastepuje owoc, lod to polprzezroczysta warstwa nad owocem.
+const GEM_ICONS = {
+    '🍎': 'icon-apple', '💎': 'icon-gem', '🍇': 'icon-grapes',
+    '🍋': 'icon-lemon', '🍒': 'icon-cherry'
+};
+const GEM_NAMES = {
+    en: { '🍎': 'apple', '💎': 'gem', '🍇': 'grapes', '🍋': 'lemon', '🍒': 'cherries',
+          bomb: 'bomb', cross: 'cross bomb', color: 'lightning',
+          ice: 'in ice', thickIce: 'in thick ice', core: 'Virus Core' },
+    pl: { '🍎': 'jabłko', '💎': 'klejnot', '🍇': 'winogrona', '🍋': 'cytryna', '🍒': 'wiśnie',
+          bomb: 'bomba', cross: 'krzyż', color: 'błyskawica',
+          ice: 'w lodzie', thickIce: 'w grubym lodzie', core: 'rdzeń wirusa' }
+};
+// Kolory czasteczek dopasowane do owocow.
+const GEM_PARTICLE_COLORS = {
+    '🍎': ['#ff8a8a', '#e63b3b', '#a11212'],
+    '💎': ['#a5f3fc', '#22d3ee', '#0369a1'],
+    '🍇': ['#d8b4fe', '#9333ea', '#581c87'],
+    '🍋': ['#fef08a', '#facc15', '#ca8a04'],
+    '🍒': ['#fda4af', '#e11d48', '#881337'],
+    '⚡': ['#fef9c3', '#fde047', '#f97316']
+};
+
+function gemIconSvg(iconId, className) {
+    return `<svg class="${className}" aria-hidden="true" focusable="false"><use href="#${iconId}"></use></svg>`;
+}
+
+function tileAriaLabel(base, power, iceHp, thick) {
+    const names = GEM_NAMES[(typeof settings !== 'undefined' && settings.lang === 'pl') ? 'pl' : 'en'];
+    let label = power === 'color' ? names.color : (names[base] || '');
+    if (power === 'bomb' || power === 'cross') label += ' + ' + names[power];
+    if (iceHp > 0) label += ' (' + (thick ? names.thickIce : names.ice) + ')';
+    return label;
+}
+
 function applyGemVisuals(tileDom, r, c) {
     const gemString = board[r][c];
     const iceHp = iceBoard[r] ? iceBoard[r][c] : 0;
@@ -27,35 +66,187 @@ function applyGemVisuals(tileDom, r, c) {
         tileDom.classList.add('frozen', 'virus-core');
         if (core.hp <= 1) tileDom.classList.add('core-cracked');
         if (core.counter === 1) tileDom.classList.add('core-warning');
-        tileDom.innerHTML = '<span class="core-icon">🦠</span>'
+        const names = GEM_NAMES[(typeof settings !== 'undefined' && settings.lang === 'pl') ? 'pl' : 'en'];
+        tileDom.setAttribute('aria-label', `${names.core}, ${core.counter}`);
+        tileDom.innerHTML = gemIconSvg('icon-core', 'core-icon')
             + `<span class="core-counter">${core.counter}</span>`;
         return;
     }
 
     if (!gemString) {
         tileDom.textContent = '';
+        tileDom.removeAttribute && tileDom.removeAttribute('aria-label');
         return;
     }
     const base = getBase(gemString);
     const power = getPower(gemString);
+    const thick = !!(thickIceBoard[r] && thickIceBoard[r][c]);
 
     if (iceHp > 0) {
         tileDom.classList.add('frozen');
-        // Gruby lod: ciemniejszy i z grubsza ramka; po pierwszym trafieniu
-        // (HP 1) widac pekniecia.
-        if (thickIceBoard[r] && thickIceBoard[r][c]) {
+        if (thick) {
             tileDom.classList.add('thick-ice');
             if (iceHp === 1) tileDom.classList.add('ice-cracked');
         }
     }
 
+    tileDom.setAttribute('aria-label', tileAriaLabel(base, power, iceHp, thick));
+
+    let html;
     if (power === 'color') {
-        tileDom.textContent = '⚡';
         tileDom.classList.add('power-color');
+        html = gemIconSvg('icon-bolt', 'gem-icon gem-icon-bolt');
     } else {
-        tileDom.textContent = base;
-        if (power === 'bomb') tileDom.classList.add('power-bomb');
-        if (power === 'cross') tileDom.classList.add('power-cross');
+        html = gemIconSvg(GEM_ICONS[base] || 'icon-gem', 'gem-icon');
+        if (power === 'bomb') {
+            tileDom.classList.add('power-bomb');
+            html += gemIconSvg('icon-bomb', 'power-badge');
+        } else if (power === 'cross') {
+            tileDom.classList.add('power-cross');
+            html += gemIconSvg('icon-cross', 'power-badge');
+        }
+    }
+    if (iceHp > 0) {
+        const iceIcon = thick
+            ? (iceHp === 1 ? 'icon-thick-ice-cracked' : 'icon-thick-ice')
+            : 'icon-ice';
+        html += gemIconSvg(iceIcon, 'ice-overlay');
+    }
+    tileDom.innerHTML = html;
+}
+
+// ── CZASTECZKI I EFEKTY (v1.8) ─────────────────────────────────────────────
+// Czysto wizualne: elementy DOM animowane transform/opacity (WAAPI), usuwane
+// po animacji. Nie dotykaja timerow ani logiki gry; przy „Przyspiesz”
+// (animSpeed > 1) jest ich mniej i zyja krocej, przy prefers-reduced-motion
+// nie powstaja wcale.
+function prefersReducedMotion() {
+    try {
+        return typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+            && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    } catch (e) { return false; }
+}
+
+let particleBudget = 0; // licznik zywych czasteczek — sufit wydajnosci
+
+function spawnParticles(r, c, colors, count, opts = {}) {
+    if (prefersReducedMotion()) return 0;
+    const boardElement = document.getElementById('game-board');
+    if (!boardElement || !boardElement.appendChild) return 0;
+    const speed = (typeof animSpeed !== 'undefined' && animSpeed > 1) ? animSpeed : 1;
+    let n = Math.max(1, Math.round(count / speed));
+    n = Math.min(n, Math.max(0, 140 - particleBudget));
+    const spread = opts.spread || 0.55;      // zasieg w jednostkach kafelka
+    const size = opts.size || 0.11;          // rozmiar w jednostkach kafelka
+    const duration = (opts.duration || 520) / speed;
+    let spawned = 0;
+    for (let i = 0; i < n; i++) {
+        const el = document.createElement('div');
+        el.className = 'particle' + (opts.shard ? ' particle-shard' : '');
+        el.style.left = `${(c * 12.5) + 6.25}%`;
+        el.style.top = `${(r * 12.5) + 6.25}%`;
+        el.style.width = `${size * 12.5}%`;
+        el.style.height = `${size * 12.5}%`;
+        el.style.background = colors[Math.floor(Math.random() * colors.length)];
+        boardElement.appendChild(el);
+        particleBudget++;
+        spawned++;
+        const angle = Math.random() * Math.PI * 2;
+        // Zasieg w pikselach proporcjonalny do kafelka (plansza/8).
+        const tilePx = (boardElement.clientWidth || 512) / 8;
+        const dist = (0.25 + Math.random() * spread) * tilePx;
+        const dx = Math.cos(angle) * dist;
+        const dy = Math.sin(angle) * dist - tilePx * 0.35;
+        const done = () => { particleBudget--; el.remove && el.remove(); };
+        if (typeof el.animate === 'function') {
+            const anim = el.animate([
+                { transform: 'translate(-50%, -50%) scale(1) rotate(0deg)', opacity: 1 },
+                { transform: `translate(calc(-50% + ${dx.toFixed(1)}px), calc(-50% + ${(dy + tilePx * 0.55).toFixed(1)}px)) scale(0.25) rotate(${(Math.random() * 260 - 130).toFixed(0)}deg)`, opacity: 0 }
+            ], { duration: duration * (0.7 + Math.random() * 0.6), easing: 'cubic-bezier(0.17, 0.67, 0.35, 1)' });
+            if (anim) { anim.onfinish = done; anim.oncancel = done; }
+            else setTimeout(done, duration);
+        } else {
+            setTimeout(done, duration);
+        }
+    }
+    return spawned;
+}
+
+function spawnShockwave(r, c, color) {
+    if (prefersReducedMotion()) return;
+    const boardElement = document.getElementById('game-board');
+    if (!boardElement || !boardElement.appendChild) return;
+    const speed = (typeof animSpeed !== 'undefined' && animSpeed > 1) ? animSpeed : 1;
+    const el = document.createElement('div');
+    el.className = 'shockwave';
+    el.style.left = `${(c * 12.5) + 6.25}%`;
+    el.style.top = `${(r * 12.5) + 6.25}%`;
+    if (color) el.style.borderColor = color;
+    boardElement.appendChild(el);
+    const done = () => { el.remove && el.remove(); };
+    if (typeof el.animate === 'function') {
+        const anim = el.animate([
+            { transform: 'translate(-50%, -50%) scale(0.25)', opacity: 0.9 },
+            { transform: 'translate(-50%, -50%) scale(2.6)', opacity: 0 }
+        ], { duration: 420 / speed, easing: 'ease-out' });
+        if (anim) { anim.onfinish = done; anim.oncancel = done; }
+        else setTimeout(done, 420 / speed);
+    } else setTimeout(done, 420 / speed);
+}
+
+function shakeBoard() {
+    if (prefersReducedMotion()) return;
+    const boardElement = document.getElementById('game-board');
+    if (!boardElement || !boardElement.classList) return;
+    boardElement.classList.remove('board-shake');
+    void boardElement.offsetWidth; // restart animacji
+    boardElement.classList.add('board-shake');
+    setTimeout(() => boardElement.classList.remove('board-shake'), 320);
+}
+
+// Efekty zniszczenia kaskady: czasteczki w kolorze owocu, wiekszy wybuch
+// z fala przy bombie/krzyzu, blysk przy blyskawicy, pierscien przy combo.
+// destroyed: [{r, c, gem}] — gem sprzed wyzerowania planszy.
+function spawnDestructionEffects(destroyed, comboMultiplier) {
+    if (!destroyed || destroyed.length === 0 || prefersReducedMotion()) return;
+    let bigBlast = false;
+    destroyed.forEach(({ r, c, gem }) => {
+        const base = getBase(gem);
+        const power = getPower(gem);
+        const colors = GEM_PARTICLE_COLORS[base] || GEM_PARTICLE_COLORS['⚡'];
+        if (power === 'bomb' || power === 'cross') {
+            bigBlast = true;
+            spawnParticles(r, c, ['#fef9c3', '#facc15', '#f97316', '#ef4444'], 18,
+                { spread: 1.15, size: 0.14, duration: 620 });
+            spawnShockwave(r, c, power === 'bomb' ? 'rgba(250,204,21,0.85)' : 'rgba(249,115,22,0.85)');
+        } else if (power === 'color') {
+            spawnParticles(r, c, GEM_PARTICLE_COLORS['⚡'], 16,
+                { spread: 1.0, size: 0.12, duration: 560 });
+            spawnShockwave(r, c, 'rgba(253,224,71,0.9)');
+        } else {
+            spawnParticles(r, c, colors, 6, { spread: 0.6, size: 0.10, duration: 500 });
+        }
+    });
+    if (bigBlast) shakeBoard();
+    if (comboMultiplier >= 2) {
+        const centerR = destroyed.reduce((a, d) => a + d.r, 0) / destroyed.length;
+        const centerC = destroyed.reduce((a, d) => a + d.c, 0) / destroyed.length;
+        spawnShockwave(centerR, centerC, 'rgba(45,212,191,0.8)');
+        spawnParticles(centerR, centerC, ['#99f6e4', '#2dd4bf', '#facc15'],
+            8 + comboMultiplier * 3, { spread: 0.9, size: 0.11, duration: 600 });
+    }
+}
+
+// Odlamki lodu / iskry rdzenia po trafieniu przeszkody.
+function spawnObstacleEffects(r, c, kind, destroyed) {
+    if (prefersReducedMotion()) return;
+    if (kind === 'core') {
+        spawnParticles(r, c, ['#bbf7d0', '#22c55e', '#14532d'], destroyed ? 20 : 8,
+            { spread: destroyed ? 1.1 : 0.6, size: 0.12, duration: 580 });
+        if (destroyed) { spawnShockwave(r, c, 'rgba(74,222,128,0.9)'); shakeBoard(); }
+    } else {
+        spawnParticles(r, c, ['#f0f9ff', '#bae6fd', '#38bdf8'], destroyed ? 14 : 7,
+            { spread: 0.75, size: 0.11, duration: 540, shard: true });
     }
 }
 

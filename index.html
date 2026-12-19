@@ -24,6 +24,97 @@
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
+    <!-- Grafiki SVG planszy (v1.8): sprite ikon rysowanych kodem, zero plikow
+         zewnetrznych. Symbole uzywa visuals.js przez <use href="#icon-...">. -->
+    <svg class="svg-sprite" aria-hidden="true" focusable="false">
+        <defs>
+            <radialGradient id="grad-apple" cx="35%" cy="30%" r="80%">
+                <stop offset="0%" stop-color="#ff8a8a"/><stop offset="55%" stop-color="#e63b3b"/><stop offset="100%" stop-color="#a11212"/>
+            </radialGradient>
+            <linearGradient id="grad-gem" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#a5f3fc"/><stop offset="50%" stop-color="#22d3ee"/><stop offset="100%" stop-color="#0369a1"/>
+            </linearGradient>
+            <radialGradient id="grad-grapes" cx="35%" cy="30%" r="80%">
+                <stop offset="0%" stop-color="#d8b4fe"/><stop offset="55%" stop-color="#9333ea"/><stop offset="100%" stop-color="#581c87"/>
+            </radialGradient>
+            <radialGradient id="grad-lemon" cx="35%" cy="30%" r="80%">
+                <stop offset="0%" stop-color="#fef08a"/><stop offset="55%" stop-color="#facc15"/><stop offset="100%" stop-color="#ca8a04"/>
+            </radialGradient>
+            <radialGradient id="grad-cherry" cx="35%" cy="30%" r="80%">
+                <stop offset="0%" stop-color="#fda4af"/><stop offset="55%" stop-color="#e11d48"/><stop offset="100%" stop-color="#881337"/>
+            </radialGradient>
+            <radialGradient id="grad-core" cx="40%" cy="35%" r="80%">
+                <stop offset="0%" stop-color="#bbf7d0"/><stop offset="45%" stop-color="#22c55e"/><stop offset="100%" stop-color="#14532d"/>
+            </radialGradient>
+            <linearGradient id="grad-ice" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#e0f2fe" stop-opacity=".82"/><stop offset="100%" stop-color="#38bdf8" stop-opacity=".42"/>
+            </linearGradient>
+            <linearGradient id="grad-thick-ice" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#bae6fd" stop-opacity=".95"/><stop offset="100%" stop-color="#0369a1" stop-opacity=".82"/>
+            </linearGradient>
+        </defs>
+        <symbol id="icon-apple" viewBox="0 0 100 100">
+            <path d="M50 30c-4-8-14-12-22-8C16 28 12 44 18 62c5 16 16 30 24 30 3 0 5-2 8-2s5 2 8 2c8 0 19-14 24-30 6-18 2-34-10-40-8-4-18 0-22 8z" fill="url(#grad-apple)"/>
+            <path d="M50 28c0-8 4-14 12-16-1 9-5 14-12 16z" fill="#22c55e"/>
+            <path d="M50 30c1-6 3-10 6-13" stroke="#7c4a21" stroke-width="4" fill="none" stroke-linecap="round"/>
+            <ellipse cx="34" cy="48" rx="7" ry="12" fill="#fff" opacity=".35" transform="rotate(-18 34 48)"/>
+        </symbol>
+        <symbol id="icon-gem" viewBox="0 0 100 100">
+            <path d="M28 18h44l14 22L50 88 14 40z" fill="url(#grad-gem)"/>
+            <path d="M14 40h72M28 18l12 22L50 88M72 18L60 40 50 88M40 40h20" stroke="#ecfeff" stroke-width="2.5" fill="none" opacity=".65"/>
+            <path d="M28 18h20L40 40H14z" fill="#fff" opacity=".35"/>
+        </symbol>
+        <symbol id="icon-grapes" viewBox="0 0 100 100">
+            <path d="M52 22c2-8 8-12 16-12-1 8-6 12-16 12z" fill="#22c55e"/>
+            <path d="M50 24c0-5 2-9 5-12" stroke="#7c4a21" stroke-width="4" fill="none" stroke-linecap="round"/>
+            <g fill="url(#grad-grapes)"><circle cx="38" cy="36" r="12"/><circle cx="62" cy="36" r="12"/><circle cx="50" cy="48" r="13"/><circle cx="32" cy="56" r="12"/><circle cx="68" cy="56" r="12"/><circle cx="50" cy="70" r="13"/><circle cx="50" cy="86" r="10"/></g>
+            <g fill="#fff" opacity=".4"><circle cx="34" cy="32" r="3.5"/><circle cx="46" cy="44" r="3.5"/><circle cx="46" cy="66" r="3.5"/></g>
+        </symbol>
+        <symbol id="icon-lemon" viewBox="0 0 100 100">
+            <path d="M14 62c-4-4-2-10 3-12C24 34 42 20 60 18c8-1 14 2 18 8 3-2 8 0 8 5s-4 7-8 6c-4 14-18 28-34 32-12 3-24-1-30-7z" fill="url(#grad-lemon)" transform="rotate(-8 50 50)"/>
+            <ellipse cx="40" cy="40" rx="12" ry="7" fill="#fff" opacity=".4" transform="rotate(-30 40 40)"/>
+        </symbol>
+        <symbol id="icon-cherry" viewBox="0 0 100 100">
+            <path d="M62 14C52 26 42 38 34 52M62 14c4 14 6 26 6 40" stroke="#16a34a" stroke-width="4" fill="none" stroke-linecap="round"/>
+            <path d="M62 14c6-6 14-7 20-4-3 7-10 10-20 4z" fill="#22c55e"/>
+            <circle cx="32" cy="68" r="20" fill="url(#grad-cherry)"/>
+            <circle cx="68" cy="72" r="19" fill="url(#grad-cherry)"/>
+            <ellipse cx="25" cy="60" rx="5" ry="8" fill="#fff" opacity=".45" transform="rotate(-20 25 60)"/>
+            <ellipse cx="61" cy="64" rx="5" ry="8" fill="#fff" opacity=".45" transform="rotate(-20 61 64)"/>
+        </symbol>
+        <symbol id="icon-bomb" viewBox="0 0 100 100">
+            <circle cx="46" cy="58" r="34" fill="#1f2937" stroke="#9ca3af" stroke-width="3"/>
+            <path d="M62 32l8-10" stroke="#9ca3af" stroke-width="6" stroke-linecap="round"/>
+            <path d="M74 10l3 8 8-3-6 6 6 6-9-2-2 9-4-8-8 3 5-7-6-5 9 1z" fill="#facc15"/>
+            <ellipse cx="34" cy="46" rx="8" ry="12" fill="#fff" opacity=".3" transform="rotate(-20 34 46)"/>
+        </symbol>
+        <symbol id="icon-cross" viewBox="0 0 100 100">
+            <path d="M50 4l15 21h-7v18h18l20-15-15 22v7h-18v18h7L50 96 35 75h7V57H24v7L4 50l20-15v7h18V24h-7z" fill="#f97316" stroke="#7c2d12" stroke-width="2" stroke-linejoin="round" transform="scale(.94) translate(3 3)"/>
+            <circle cx="50" cy="50" r="9" fill="#fff7ed"/>
+        </symbol>
+        <symbol id="icon-bolt" viewBox="0 0 100 100">
+            <path d="M56 4L18 56h24l-8 40 42-56H50z" fill="#fde047" stroke="#a16207" stroke-width="3" stroke-linejoin="round"/>
+        </symbol>
+        <symbol id="icon-ice" viewBox="0 0 100 100">
+            <rect x="5" y="5" width="90" height="90" rx="18" fill="url(#grad-ice)" stroke="#bae6fd" stroke-width="3"/>
+            <path d="M20 26l18 14-10 12M66 18L56 38l14 10M30 78l14-16 16 8" stroke="#f0f9ff" stroke-width="3" fill="none" opacity=".8" stroke-linecap="round"/>
+        </symbol>
+        <symbol id="icon-thick-ice" viewBox="0 0 100 100">
+            <rect x="4" y="4" width="92" height="92" rx="18" fill="url(#grad-thick-ice)" stroke="#e0f2fe" stroke-width="5"/>
+            <path d="M22 22l14 12M70 20L60 34M28 76l12-12M66 78l-10-12" stroke="#f0f9ff" stroke-width="3.5" fill="none" opacity=".75" stroke-linecap="round"/>
+        </symbol>
+        <symbol id="icon-thick-ice-cracked" viewBox="0 0 100 100">
+            <rect x="4" y="4" width="92" height="92" rx="18" fill="url(#grad-thick-ice)" stroke="#e0f2fe" stroke-width="5"/>
+            <path d="M14 30l24 16-12 14 18 10M78 14L62 40l18 14M24 86l16-20 20 10 14-14M50 8l-6 20 14 12" stroke="#f0f9ff" stroke-width="4" fill="none" stroke-linecap="round"/>
+        </symbol>
+        <symbol id="icon-core" viewBox="0 0 100 100">
+            <g stroke="#16a34a" stroke-width="6" stroke-linecap="round"><path d="M50 8v14M50 78v14M8 50h14M78 50h14M20 20l10 10M70 70l10 10M80 20L70 30M30 70L20 80"/></g>
+            <circle cx="50" cy="50" r="27" fill="url(#grad-core)" stroke="#4ade80" stroke-width="3"/>
+            <circle cx="41" cy="44" r="6" fill="#052e16"/>
+            <circle cx="60" cy="56" r="8" fill="#052e16" opacity=".75"/>
+            <circle cx="58" cy="38" r="3.5" fill="#dcfce7"/>
+        </symbol>
+    </svg>
 
     <canvas id="confetti-canvas" style="position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:9999;display:none;"></canvas>
 
@@ -69,7 +160,7 @@
             <!-- Credits Footer -->
             <div class="credits-footer">
                 Created by <strong>AnonBOTpl</strong> |
-                <a href="https://github.com/AnonBOTpl/GemVirus" target="_blank">GitHub Repository</a> | v1.7.1
+                <a href="https://github.com/AnonBOTpl/GemVirus" target="_blank">GitHub Repository</a> | v1.8.0
             </div>
         </div>
     </div>
