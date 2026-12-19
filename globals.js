@@ -16,6 +16,22 @@ let domBoard = [];
 let selectedTile = null;
 let isProcessingSwap = false; 
 let isGameOver = false; 
+// Detonacja koncowa power-upow (v1.7.1): aktywna od chwili, gdy gra ma sie
+// skonczyc (koniec ruchow albo spelniony cel poziomu w Fabule), az do
+// showGameOver. Blokuje tasowanie deadlocka w srodku kaskady detonacji.
+// endgameDetonationScheduled = detonacja juz zaplanowana / kaskada w toku,
+// zeby rownolegle checkWinLossConditions nie odpalilo drugiej detonacji.
+let endgameDetonationActive = false;
+let endgameDetonationScheduled = false;
+// Konwersja pozostalych ruchow na bomby po wygranej w Fabule (v1.7.1):
+// endgameConversionActive = trwa zamiana ruchow na bomby/punkty (przed
+// detonacja), endgameConversionDone = konwersja juz sie odbyla w tej grze
+// (nie powtarzamy jej przy kolejnych kaskadach detonacji).
+// movesBeforeEndgameConversion = zapas ruchow sprzed konwersji - to on
+// liczy sie do gwiazdek i bestMovesLeft, mimo ze HUD zejdzie do 0.
+let endgameConversionActive = false;
+let endgameConversionDone = false;
+let movesBeforeEndgameConversion = null;
 
 let gameMode = 'menu'; 
 let score = 0;

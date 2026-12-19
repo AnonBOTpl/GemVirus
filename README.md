@@ -65,6 +65,10 @@ To run the game locally, you just need a web browser! No installation required.
 
 ## 📋 Changelog
 
+### v1.7.1
+- **End-of-level detonation in Story:** when you meet a level goal with moves to spare, the remaining bombs/power-ups on the board now detonate first (one by one, with cascades) and only then does the victory screen appear — their points count toward your score, stars and level record. Previously they only fired when you ran out of moves. Arcade/Daily are unchanged, and the deadlock shuffle no longer interrupts the final detonation
+- **Leftover moves become bombs:** in Story, moves you didn't need no longer go to waste — after meeting the goal they count down in the HUD and each one turns a random fruit into a bomb (up to 12; every move beyond that is worth +100 points), then everything detonates. Stars and your best-moves record still count the moves you had left
+
 ### v1.7.0 — Dark Lab
 - **New look:** one dark "virus lab" style everywhere — dark board with a subtle checkerboard, neon-rimmed rounded tiles, glowing selection, consistent buttons/modals/HUD and a rounded system font. The tile-theme (white/gray) setting is gone
 - **One responsive board size:** the Normal/Large/Huge zoom setting is gone. The board now sizes itself to the screen (width *and* height), so the stats bar, boosters and buttons always fit without scrolling — on phones, in landscape (HUD moves beside the board) and on desktop

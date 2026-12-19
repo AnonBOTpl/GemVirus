@@ -126,7 +126,17 @@ function updateScoreUI(currentCombo) {
 
 function showGameOver(isVictory = false) {
     isGameOver = true;
-    isProcessingSwap = true; 
+    isProcessingSwap = true;
+    // Detonacja koncowa dobiegla konca - wynik (z punktami z detonacji)
+    // dopiero teraz trafia do gwiazdek/rekordu ponizej.
+    endgameDetonationActive = false;
+    endgameDetonationScheduled = false;
+    endgameConversionActive = false;
+    endgameConversionDone = false;
+    // Zapas ruchow sprzed konwersji na bomby - do gwiazdek/rekordu ponizej.
+    const movesForRecord = movesBeforeEndgameConversion !== null
+        ? movesBeforeEndgameConversion : movesLeft;
+    movesBeforeEndgameConversion = null;
     
     // Detonacja skonczona - chowamy "Przyspiesz" i wracamy do normalnego tempa.
     animSpeed = 1;
@@ -179,7 +189,7 @@ function showGameOver(isVictory = false) {
             recordGameStat('story', score, true);
 
             // v1.4: gwiazdki za tę próbę + rekord poziomu (tylko w górę).
-            const result = recordLevelResult(currentLevelData, score, movesLeft);
+            const result = recordLevelResult(currentLevelData, score, movesForRecord);
             if (starsDisplay) {
                 starsDisplay.innerText = starsText(result.stars);
                 starsDisplay.classList.remove('hidden');

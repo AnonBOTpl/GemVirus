@@ -52,6 +52,11 @@ function startGameMode(mode, levelId = null) {
     pendingCoreTick = false;
     isGameOver = false;
     isProcessingSwap = false;
+    endgameDetonationActive = false;
+    endgameDetonationScheduled = false;
+    endgameConversionActive = false;
+    endgameConversionDone = false;
+    movesBeforeEndgameConversion = null;
     selectedTile = null;
     // Boostery: limit raz na grę resetuje się przy każdym starcie,
     // pasek pokazuje się tylko w Fabule i Arcade (v1.6).

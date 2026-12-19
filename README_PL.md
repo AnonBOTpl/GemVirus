@@ -63,6 +63,10 @@ Aby zagrać lokalnie, nie potrzebujesz serwera ani instalacji. Wystarczy przegl�
 
 ## 📋 Historia Zmian (Changelog)
 
+### v1.7.1
+- **Detonacja na koniec poziomu w Fabule:** gdy spełnisz cel poziomu z zapasem ruchów, pozostałe bomby/power-upy na planszy najpierw detonują (jeden po drugim, z kaskadami), a dopiero potem pokazuje się ekran wygranej — ich punkty wliczają się do wyniku, gwiazdek i rekordu poziomu. Wcześniej wystrzeliwały tylko po wyczerpaniu ruchów. Arcade/Daily bez zmian, a tasowanie przy braku ruchów nie przerywa już końcowej detonacji
+- **Pozostałe ruchy zamieniają się w bomby:** w Fabule niewykorzystane ruchy nie przepadają — po spełnieniu celu odliczają się w HUD i każdy zamienia losowy owoc w bombę (maks. 12; każdy kolejny ruch to +100 pkt), a potem wszystko detonuje. Gwiazdki i rekord zapasu ruchów nadal liczą się od ruchów, które Ci zostały
+
 ### v1.7.0 — Mroczne laboratorium
 - **Nowy wygląd:** jeden ciemny styl „mrocznego laboratorium” wszędzie — ciemna plansza z subtelną szachownicą, zaokrąglone kafelki z neonową obwódką, świecące zaznaczenie, spójne przyciski/modale/HUD i zaokrąglona czcionka systemowa. Ustawienie koloru kafelków (jasny/szary) zniknęło
 - **Jeden responsywny rozmiar planszy:** ustawienie Normal/Large/Huge zniknęło. Plansza sama dopasowuje się do ekranu (szerokość *i* wysokość), więc pasek statystyk, boostery i przyciski zawsze mieszczą się bez przewijania — na telefonie, w landscape (HUD ląduje obok planszy) i na komputerze

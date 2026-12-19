@@ -437,7 +437,7 @@ function renderBoosterBar() {
 
 function canUseBooster(type) {
     if (!boostersAvailableInMode(gameMode)) return false;
-    if (isGameOver || isProcessingSwap) return false;
+    if (isGameOver || isProcessingSwap || endgameDetonationActive) return false;
     if (boostersUsedThisGame[type]) return false;
     return (getBoosterState().inventory[type] || 0) > 0;
 }

@@ -284,7 +284,15 @@ function processDestruction(groups, comboMultiplier, swapCoords = []) {
             } else {
                 setTimeout(() => {
                     updateScoreUI(1);
-                    if (isCoreLevel()) {
+                    // Kaskada (tez detonacji koncowej) dobiegla konca - dopiero
+                    // teraz checkWinLossConditions moze zaplanowac kolejna
+                    // detonacje albo zakonczyc gre.
+                    endgameDetonationScheduled = false;
+                    if (endgameDetonationActive) {
+                        // W trakcie detonacji koncowej wirus juz nie zaraza:
+                        // cel jest spelniony albo ruchy sie skonczyly, a nowy
+                        // lod moglby cofnac spelniony cel poziomu.
+                    } else if (isCoreLevel()) {
                         // Poziom z rdzeniem: zwykly lod sam sie nie
                         // rozprzestrzenia - zaraza tylko rdzen, raz na
                         // zaliczony ruch gracza.
@@ -445,12 +453,116 @@ function spreadVirusIce() {
     }
 }
 
+// Cel poziomu Fabuly spelniony? (punkty + lod/rdzenie wg regul poziomu)
+// Poziom z rdzeniem: celem jest zniszczenie rdzeni + punkty, pozostaly
+// zwykly lod nie musi zniknac.
+function isStoryGoalMet() {
+    if (gameMode !== 'story' || !currentLevelData) return false;
+    let scoreMet = score >= currentLevelData.targetScore;
+    let objectiveMet = isCoreLevel()
+        ? coresRemaining === 0
+        : (currentLevelData.targetIce === 0 || iceRemaining === 0);
+    return scoreMet && objectiveMet;
+}
+
+// Konwersja pozostalych ruchow na bomby po wygranej w Fabule (v1.7.1).
+// Kazdy zapasowy ruch zamienia losowy zwykly owoc (nie pod lodem/rdzeniem,
+// nie istniejacy power-up) w bombe o tym samym kolorze; licznik ruchow
+// w HUD odlicza sie do 0. Limit 12 bomb - nadwyzka ruchow (albo brak
+// zwyklych owocow) daje +100 pkt za ruch, zeby plansza nie zamienila sie
+// w pole minowe. Po konwersji wraca checkWinLossConditions i detonuje
+// wszystkie power-upy jak dotychczas. Gwiazdki/bestMovesLeft licza sie
+// z zapasu sprzed konwersji (movesBeforeEndgameConversion).
+const ENDGAME_MAX_CONVERTED_BOMBS = 12;
+const ENDGAME_MOVE_BONUS_POINTS = 100;
+let endgameBombsConverted = 0;
+
+function startEndgameMovesConversion() {
+    endgameConversionActive = true;
+    endgameConversionDone = true;
+    endgameDetonationActive = true; // blokuje tasowanie jak detonacja
+    isProcessingSwap = true; // wejscie gracza i boostery zablokowane
+    movesBeforeEndgameConversion = movesLeft;
+    endgameBombsConverted = 0;
+
+    // Przycisk "Przyspiesz" takze podczas konwersji, gdy elementow
+    // (ruchy do skonwertowania + power-upy) jest wiecej niz 1.
+    let powerups = 0;
+    for (let r = 0; r < BOARD_SIZE; r++)
+        for (let c = 0; c < BOARD_SIZE; c++)
+            if (board[r][c] !== null && getPower(board[r][c]) !== 'none') powerups++;
+    const skipBtn = document.getElementById('skip-endgame-btn');
+    if (skipBtn && movesLeft + powerups > 1 && animSpeed === 1) {
+        skipBtn.classList.remove('hidden');
+    }
+
+    setTimeout(convertNextEndgameMove, animDelay(350));
+}
+
+function convertNextEndgameMove() {
+    if (isGameOver) { endgameConversionActive = false; return; }
+    if (movesLeft <= 0) {
+        endgameConversionActive = false;
+        checkWinLossConditions(); // detonacja power-upow / ekran wygranej
+        return;
+    }
+
+    movesLeft--;
+    let converted = false;
+    if (endgameBombsConverted < ENDGAME_MAX_CONVERTED_BOMBS) {
+        const candidates = [];
+        for (let r = 0; r < BOARD_SIZE; r++)
+            for (let c = 0; c < BOARD_SIZE; c++)
+                if (board[r][c] !== null && getPower(board[r][c]) === 'none'
+                    && !isObstacleCell(r, c)) candidates.push({ r, c });
+        if (candidates.length > 0) {
+            const target = candidates[Math.floor(getRand() * candidates.length)];
+            board[target.r][target.c] = getBase(board[target.r][target.c]) + '-bomb';
+            endgameBombsConverted++;
+            converted = true;
+            const domTile = domBoard[target.r] ? domBoard[target.r][target.c] : null;
+            if (domTile) {
+                applyGemVisuals(domTile, target.r, target.c);
+                domTile.classList.add('bomb-spawn');
+                setTimeout(() => domTile.classList.remove('bomb-spawn'), animDelay(450));
+            }
+            createFloatingText(target.r, target.c, '💣', 'bomb-text');
+            playSound('click');
+        }
+    }
+    if (!converted) {
+        // Nadwyzka ponad limit bomb albo brak zwyklych owocow.
+        score += ENDGAME_MOVE_BONUS_POINTS;
+        createFloatingText(3, 3, '+' + ENDGAME_MOVE_BONUS_POINTS, 'bomb-text');
+        playSound('match', 2);
+    }
+    updateScoreUI(1); // HUD: ruchy odliczaja sie do 0, punkty rosna
+
+    setTimeout(convertNextEndgameMove, animDelay(280));
+}
+
 function checkWinLossConditions() {
     let win = false;
     let lose = false;
 
-    // End-of-Game Powerup Detonation
-    if (movesLeft <= 0 && gameMode !== 'relax') {
+    if (isGameOver) return;
+    // Trwa konwersja ruchow na bomby - jej koniec sam wywola to sprawdzenie.
+    if (endgameConversionActive) return;
+
+    // Wygrana w Fabule z zapasem ruchow: najpierw konwersja ruchow na
+    // bomby (v1.7.1), potem detonacja ponizej. Tylko raz na gre.
+    if (isStoryGoalMet() && movesLeft > 0 && !endgameConversionDone) {
+        startEndgameMovesConversion();
+        return;
+    }
+
+    // End-of-Game Powerup Detonation. Detonuje nie tylko po wyczerpaniu
+    // ruchow, ale tez od razu po spelnieniu celu poziomu w Fabule (v1.7.1) -
+    // wczesniej wygrana z zapasem ruchow pokazywala modal od razu i bomby
+    // zostawaly na planszy. Punkty z detonacji wliczaja sie do wyniku,
+    // gwiazdek i rekordu, bo showGameOver (i recordLevelResult) jest dopiero
+    // po wyczerpaniu power-upow, takze tych powstalych w kaskadach detonacji.
+    if (gameMode !== 'relax' && (movesLeft <= 0 || isStoryGoalMet())) {
         let powerupsToDetonate = [];
         for (let r = 0; r < BOARD_SIZE; r++) {
             for (let c = 0; c < BOARD_SIZE; c++) {
@@ -461,6 +573,13 @@ function checkWinLossConditions() {
         }
 
         if (powerupsToDetonate.length > 0) {
+            // Detonacja juz zaplanowana albo jej kaskada jeszcze trwa -
+            // nie odpalaj drugiej rownolegle; settle kaskady wywola
+            // checkWinLossConditions ponownie po zwolnieniu guarda.
+            if (endgameDetonationScheduled) return;
+            endgameDetonationActive = true;
+            endgameDetonationScheduled = true;
+            isProcessingSwap = true;
             // Found powerups! Detonate the first one we find and wait for cascade to finish.
             // When processDestruction finishes, it will call checkWinLossConditions again.
             let firstPowerup = powerupsToDetonate[0];
@@ -498,15 +617,9 @@ function checkWinLossConditions() {
     }
 
     if (gameMode === 'story' && currentLevelData) {
-        let scoreMet = score >= currentLevelData.targetScore;
-        // Poziom z rdzeniem: celem jest zniszczenie rdzeni + punkty.
-        // Pozostaly zwykly lod nie musi zniknac.
-        let objectiveMet = isCoreLevel()
-            ? coresRemaining === 0
-            : (currentLevelData.targetIce === 0 || iceRemaining === 0);
-        if (scoreMet && objectiveMet) win = true;
+        if (isStoryGoalMet()) win = true;
         else if (movesLeft <= 0) lose = true;
-    } 
+    }
     else if (gameMode === 'arcade' || gameMode === 'daily') {
         if (movesLeft <= 0) lose = true;
     }
@@ -600,6 +713,12 @@ function getAvailableMoves() {
 }
 
 function checkDeadlockAndShuffle() {
+    // Podczas detonacji koncowej (i oczekiwania na nia) nie tasujemy -
+    // tasowanie w srodku kaskady detonacji odpalalo rownolegle
+    // processDestruction i gra mogla sie zakonczyc z bombami na planszy.
+    // Tak samo, gdy gra ma sie wlasnie skonczyc (koniec ruchow / cel Fabuly).
+    if (isGameOver || endgameDetonationActive) return;
+    if (gameMode !== 'relax' && (movesLeft <= 0 || isStoryGoalMet())) return;
     let moves = getAvailableMoves();
     if (moves.length === 0) {
         // No moves left! Shuffle the board!
@@ -614,6 +733,14 @@ function checkDeadlockAndShuffle() {
 }
 
 function shuffleBoard() {
+    // Timer tasowania mogl zostac zaplanowany, zanim gra weszla w detonacje
+    // koncowa - wtedy zamiast tasowac wracamy do sprawdzenia konca gry.
+    if (isGameOver) return;
+    if (endgameDetonationActive
+        || (gameMode !== 'relax' && (movesLeft <= 0 || isStoryGoalMet()))) {
+        checkWinLossConditions();
+        return;
+    }
     // Collect all movable gems
     let movableGems = [];
     for (let r = 0; r < BOARD_SIZE; r++) {
@@ -655,6 +782,10 @@ function shuffleBoard() {
         // If still no moves after shuffle (very rare), shuffle again
         if (getAvailableMoves().length === 0) {
              setTimeout(shuffleBoard, 500);
+        } else if (gameMode !== 'relax' && (movesLeft <= 0 || isStoryGoalMet())) {
+             // Po tasowaniu przy koncu gry nie odblokowujemy wejscia gracza
+             // bez sprawdzenia konca gry (detonacja / modal).
+             checkWinLossConditions();
         } else {
              isProcessingSwap = false;
         }
