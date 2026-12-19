@@ -14,10 +14,6 @@ const TRANSLATIONS = {
         settings_btn: "⚙️ Settings",
         
         settings_title: "Settings",
-        tile_theme: "Tile Theme:",
-        theme_white: "White",
-        theme_gray: "Gray",
-        board_zoom: "Board Zoom:",
         sound_fx: "Sound Effects:",
         sound_on: "ON",
         sound_off: "OFF",
@@ -131,10 +127,6 @@ const TRANSLATIONS = {
         settings_btn: "⚙️ Ustawienia",
         
         settings_title: "Ustawienia",
-        tile_theme: "Kolor Kafelków:",
-        theme_white: "Biały",
-        theme_gray: "Szary",
-        board_zoom: "Powiększenie:",
         sound_fx: "Dźwięki:",
         sound_on: "WŁ",
         sound_off: "WYŁ",

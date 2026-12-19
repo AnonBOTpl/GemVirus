@@ -4,8 +4,8 @@
   "description": "Match-3 game with a spreading virus mechanic",
   "start_url": "./index.html",
   "display": "standalone",
-  "background_color": "#1a252f",
-  "theme_color": "#1a252f",
+  "background_color": "#07131d",
+  "theme_color": "#07131d",
   "orientation": "portrait",
   "icons": [
     {

@@ -40,7 +40,7 @@
 - **🖱️ Przesuwanie lub Klikanie:** Przeciągnij owoc w stronę sąsiada albo użyj klasycznego klik-klik. Działa myszką, palcem i rysikiem.
 - **💾 Zapisywana Kampania:** Postęp w trybie Fabularnym jest zapisywany — zamknij kartę i wróć tam, gdzie skończyłeś. Reset dostępny w menu.
 - **Inteligentny Silnik:** System detekcji "Deadlocka" oraz System Podpowiedzi (wskazuje ruch po 5 sekundach bezczynności).
-- **Ustawienia (Quality of Life):** Lokalizacja EN/PL, przybliżanie planszy (Zoom), ciemny motyw kafelków, licznik poziomu w trybie Story (np. Poziom 4/20).
+- **Ustawienia (Quality of Life):** Lokalizacja EN/PL, ciemny wygląd „mrocznego laboratorium” i jeden responsywny rozmiar planszy, który zawsze mieści się na ekranie (telefon, landscape, komputer), licznik poziomu w trybie Story (np. Poziom 4/30).
 
 ## 🕹️ Jak Grać
 
@@ -62,6 +62,12 @@ Aby zagrać lokalnie, nie potrzebujesz serwera ani instalacji. Wystarczy przegl�
 3. Gotowe!
 
 ## 📋 Historia Zmian (Changelog)
+
+### v1.7.0 — Mroczne laboratorium
+- **Nowy wygląd:** jeden ciemny styl „mrocznego laboratorium” wszędzie — ciemna plansza z subtelną szachownicą, zaokrąglone kafelki z neonową obwódką, świecące zaznaczenie, spójne przyciski/modale/HUD i zaokrąglona czcionka systemowa. Ustawienie koloru kafelków (jasny/szary) zniknęło
+- **Jeden responsywny rozmiar planszy:** ustawienie Normal/Large/Huge zniknęło. Plansza sama dopasowuje się do ekranu (szerokość *i* wysokość), więc pasek statystyk, boostery i przyciski zawsze mieszczą się bez przewijania — na telefonie, w landscape (HUD ląduje obok planszy) i na komputerze
+- **Owoce skalują się z kafelkami:** klejnoty, rdzeń wirusa, jego licznik, oznaczenia power-upów i unoszące się punkty rosną razem z planszą zamiast mieć stały rozmiar, więc na dużym ekranie są duże i czytelne
+- Widoczny focus klawiatury i wsparcie `prefers-reduced-motion`; stare ustawienia motywu/zoomu są ignorowane, postęp/boostery/osiągnięcia bez zmian
 
 ### v1.6.0
 - Dodano **boostery** — 🔨 Młotek (niszczy jeden kafelek albo zadaje lodowi/rdzeniowi 1 obrażenie), 🔄 Zamiana (wymienia dowolne dwa owoce, nawet bez dopasowania) i ⏩ +5 ruchów; żaden nie zużywa ruchu, nie odlicza rdzenia ani nie rozprzestrzenia wirusa, a każdy działa **raz na grę**

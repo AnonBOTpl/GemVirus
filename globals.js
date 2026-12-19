@@ -87,12 +87,16 @@ function resetAnimSpeed() {
 }
 
 // Zapis i odczyt ustawień
-let settings = JSON.parse(localStorage.getItem('match3_settings')) || {
-    theme: 'white', 
-    zoom: 1, 
-    sound: true, 
-    lang: 'en' 
-};
+// v1.7: jeden styl i jeden responsywny rozmiar planszy — stare ustawienia
+// theme/zoom z poprzednich wersji sa ignorowane (i usuwane przy zapisie).
+let settings = (() => {
+    let saved = {};
+    try { saved = JSON.parse(localStorage.getItem('match3_settings')) || {}; } catch (e) { saved = {}; }
+    return {
+        sound: saved.sound !== false,
+        lang: saved.lang === 'pl' ? 'pl' : 'en'
+    };
+})();
 
 function saveSettings() {
     localStorage.setItem('match3_settings', JSON.stringify(settings));

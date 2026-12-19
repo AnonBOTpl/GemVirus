@@ -42,7 +42,7 @@
 - **🖱️ Swipe or Click:** Drag a gem towards its neighbour, or use the classic click-then-click. Works with mouse, touch and stylus.
 - **💾 Persistent Campaign:** Story progress is saved — close the tab and pick up where you left off. Reset it any time from the menu.
 - **Smart Engine:** Deadlock detector (auto-shuffles if no moves are possible) and a Hint System that suggests a move after 5 seconds of inactivity.
-- **Quality of Life:** English/Polish localization, UI Zoom options, Eye-saving Gray Theme, level progress counter in Story mode.
+- **Quality of Life:** English/Polish localization, a dark "virus lab" look with one responsive board size that always fits the screen (phone, landscape, desktop), level progress counter in Story mode.
 
 ## 🕹️ How to Play
 
@@ -64,6 +64,12 @@ To run the game locally, you just need a web browser! No installation required.
 3. Enjoy!
 
 ## 📋 Changelog
+
+### v1.7.0 — Dark Lab
+- **New look:** one dark "virus lab" style everywhere — dark board with a subtle checkerboard, neon-rimmed rounded tiles, glowing selection, consistent buttons/modals/HUD and a rounded system font. The tile-theme (white/gray) setting is gone
+- **One responsive board size:** the Normal/Large/Huge zoom setting is gone. The board now sizes itself to the screen (width *and* height), so the stats bar, boosters and buttons always fit without scrolling — on phones, in landscape (HUD moves beside the board) and on desktop
+- **Fruits scale with the tiles:** gems, the Virus Core, its counter, power-up badges and floating score text grow with the board instead of staying a fixed size, so they stay big and readable on large screens
+- Visible keyboard focus and `prefers-reduced-motion` support; old theme/zoom settings are ignored, progress/boosters/achievements unchanged
 
 ### v1.6.0
 - Added **boosters** — 🔨 Hammer (destroy one tile, or 1 damage to ice/a Virus Core), 🔄 Swap (exchange any two fruits, even without a match) and ⏩ +5 Moves; none of them uses up a move, ticks the Core or spreads the virus, and each works **once per game**

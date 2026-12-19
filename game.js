@@ -468,8 +468,6 @@ function openSettings() {
     initAudio();
     document.getElementById('settings-modal').classList.remove('hidden');
     
-    document.getElementById('setting-theme').value = settings.theme;
-    document.getElementById('setting-zoom').value = settings.zoom;
     document.getElementById('setting-sound').value = settings.sound.toString();
     document.getElementById('setting-lang').value = settings.lang;
 }
@@ -485,15 +483,8 @@ function changeSetting(key, value) {
 }
 
 function applySettings() {
-    // Zoom
-    document.body.classList.remove('zoom-1', 'zoom-2', 'zoom-3');
-    document.body.classList.add(`zoom-${settings.zoom}`);
-    
-    // Theme
-    document.body.classList.remove('theme-white', 'theme-gray');
-    document.body.classList.add(`theme-${settings.theme}`);
-    
-    // Language
+    // v1.7: wyglad i rozmiar planszy sa stale (CSS), ustawienia to tylko
+    // dzwiek i jezyk.
     updateTranslations();
 }
 
