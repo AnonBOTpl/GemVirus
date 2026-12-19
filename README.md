@@ -14,7 +14,7 @@
 
 ---
 
-<p align="center"><img src="https://github.com/AnonBOTpl/GemVirus/blob/main/screen.png" alt="GemVirus Gameplay" width="80%"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/AnonBOTpl/GemVirus/main/screen.png" alt="GemVirus Gameplay" width="80%"></p>
 
 ## 🌟 Features
 
