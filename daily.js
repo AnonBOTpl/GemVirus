@@ -146,7 +146,7 @@ function showStatsModal() {
             <div class="stat-card"><div class="stat-val">${stats.levelsCompleted}</div><div class="stat-lbl">${t('stat_levels')}</div></div>
             <div class="stat-card"><div class="stat-val">${favLabel}</div><div class="stat-lbl">${t('stat_fav')}</div></div>
         </div>
-    `;
+    ` + (typeof renderAchievementsHTML === 'function' ? renderAchievementsHTML() : '');
 }
 
 function closeStatsModal() {

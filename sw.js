@@ -4,13 +4,13 @@
 // Podbij numer ponizej (v2 -> v3 -> v4...). Nazwa cache musi sie ZMIENIC,
 // inaczej przegladarka gracza w nieskonczonosc podaje stare pliki i nikt
 // nie zobaczy poprawek.
-const CACHE = 'gemvirus-v4';
+const CACHE = 'gemvirus-v5';
 
 const ASSETS = [
     './', './index.html', './style.css', './manifest.json',
     './globals.js', './language.js', './levels.js',
     './audio.js', './visuals.js', './logic.js',
-    './game.js', './leaderboard.js', './daily.js', './progress.js'
+    './game.js', './leaderboard.js', './daily.js', './progress.js', './boosters.js'
 ];
 
 self.addEventListener('install', e => {

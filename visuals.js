@@ -147,9 +147,12 @@ function showGameOver(isVictory = false) {
     const starsDisplay = document.getElementById('level-stars-display');
     const levelBestDisplay = document.getElementById('level-best-display');
     const mapBtn = document.getElementById('level-map-btn');
+    const shareBtn = document.getElementById('share-daily-btn');
     if (starsDisplay) starsDisplay.classList.add('hidden');
     if (levelBestDisplay) levelBestDisplay.classList.add('hidden');
     if (mapBtn) mapBtn.classList.toggle('hidden', gameMode !== 'story');
+    if (shareBtn) shareBtn.classList.toggle('hidden', gameMode !== 'daily');
+    if (typeof cancelActiveBooster === 'function') cancelActiveBooster();
     
     if (gameMode === 'arcade') {
         playSound('gameover');
@@ -195,6 +198,9 @@ function showGameOver(isVictory = false) {
                 saveCampaignProgress();
             }
             if (typeof updateCampaignUI === 'function') updateCampaignUI();
+            // v1.6: kamienie milowe gwiazdek i osiągnięcia po wygranej.
+            if (typeof claimStarMilestones === 'function') claimStarMilestones();
+            if (typeof checkAchievements === 'function') checkAchievements();
 
             if (currentLevelData.id < STORY_LEVELS.length) {
                 nextBtn.classList.remove('hidden');
@@ -213,12 +219,15 @@ function showGameOver(isVictory = false) {
     
     if (gameMode === 'daily') {
         playSound('match', 3);
-        title.innerText = '📅 Daily Complete!';
+        title.innerText = t('daily_complete');
         title.style.color = '#e67e22';
-        subtitle.innerText = 'Daily challenge finished!';
+        subtitle.innerText = t('daily_complete_sub');
         launchConfetti();
         markDailyPlayed(score);
         recordGameStat('daily', score);
+        // v1.6: seria dni, nagroda-booster i osiągnięcia Daily.
+        if (typeof onDailyCompleted === 'function') onDailyCompleted();
+        if (typeof updateDailyStatus === 'function') updateDailyStatus();
         submitScore(getNick(), score, 'daily');
     }
 

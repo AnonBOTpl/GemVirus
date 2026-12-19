@@ -27,12 +27,15 @@
   - **Combine Power-ups!** Swap two power-ups directly to unleash massive chain reactions (e.g., Armageddon, Infection).
 - **Procedural Synthesizer Audio:** All sound effects are generated in real-time using the browser's native **Web Audio API**.
 - **4 Game Modes:**
-  - **📖 Story Mode:** A 20-level campaign with increasing difficulty and specific goals.
+  - **📖 Story Mode:** A 30-level campaign in 3 chapters with increasing difficulty and specific goals.
 - **🗺️ Level Map & Stars:** Pick any unlocked level, earn 1–3 stars (for moves to spare and score above the goal) and improve each level's best score. Total: ⭐ /90.
   - **⏱️ Arcade Mode:** Classic 30-move limit to get the highest score possible.
   - **📅 Daily Challenge:** One unique board per day — same for all players. Compete on a daily leaderboard!
   - **☕ Relax Mode:** Endless gameplay with no limits and no virus.
 - **🏆 Global Leaderboard:** Arcade and Daily Challenge scores saved online. See how you rank against other players.
+- **🔨 Boosters:** Hammer, Swap and +5 Moves — earned from star milestones, the Daily Challenge and achievements (no microtransactions), each usable once per game in Story and Arcade. Daily stays booster-free so its leaderboard stays fair.
+- **🏅 Achievements & Daily Streak:** 10 badges to unlock (first Virus Core, 500 ice broken, x5 combo, 90 stars, 7-day Daily streak…), shown in the stats panel.
+- **📤 Share Your Daily:** Send today's Daily score and streak to friends with one tap.
 - **📊 Player Stats:** Track your games played, best scores, average score, levels completed and favourite mode.
 - **🎉 Confetti:** Celebrate new records and level completions in style.
 - **📱 PWA Support:** Install GemVirus on your phone or desktop like a native app — works offline too.
@@ -46,7 +49,8 @@
 1. **Swipe** a gem towards the neighbour you want to swap it with — or **click** a gem and then click an adjacent one.
 2. **Form a line of 3** or more matching items to destroy them and earn points.
 3. **Break the Ice!** Match items directly next to frozen blocks to shatter the ice. Don't ignore it, or the virus will spread. In Chapter 3, **Thick Ice** needs two hits (or one power-up), and the **Virus Core** infects a neighbour every few moves until you destroy it.
-4. When you run out of moves, any power-ups left on the board detonate automatically. Hit **⏩ Speed up** if you'd rather not watch — your score is exactly the same either way.
+4. **Stuck? Use a booster** from the bar under the board (Story and Arcade): 🔨 Hammer destroys one tile or hits ice/a Core, 🔄 Swap exchanges any two fruits, ⏩ adds 5 moves. Each booster works once per game and doesn't use up a move.
+5. When you run out of moves, any power-ups left on the board detonate automatically. Hit **⏩ Speed up** if you'd rather not watch — your score is exactly the same either way.
 
 ## 🛠️ Local Development
 
@@ -60,6 +64,13 @@ To run the game locally, you just need a web browser! No installation required.
 3. Enjoy!
 
 ## 📋 Changelog
+
+### v1.6.0
+- Added **boosters** — 🔨 Hammer (destroy one tile, or 1 damage to ice/a Virus Core), 🔄 Swap (exchange any two fruits, even without a match) and ⏩ +5 Moves; none of them uses up a move, ticks the Core or spreads the virus, and each works **once per game**
+- Boosters are **earned in game**, never bought: a starter pack of one each (also for existing players), star milestones every 10 ⭐ (counted retroactively), one for finishing the Daily Challenge, and a few from achievements
+- Boosters work in **Story and Arcade only** — Daily stays booster-free so its leaderboard stays fair, and Relax doesn't need them
+- Added **10 achievements** in the stats panel (first Core destroyed, 100/500 ice broken, x5 combo, 30/90 stars, Chapter 3 finished, Daily streaks…), with a toast on unlock; ones you already earned unlock automatically on first launch
+- Added a **Daily streak** counter and a **Share result** button after the Daily Challenge (system share sheet on phones, clipboard on desktop)
 
 ### v1.5.0
 - **Chapter 3** — 10 new Story levels (21–30), 3 chapters on the level map, total stars now ⭐ /90; finishing level 20 unlocks level 21, including for players who beat the old finale in v1.4

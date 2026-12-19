@@ -2,13 +2,16 @@
 function updateDailyStatus() {
     const el = document.getElementById('daily-status-text');
     if (!el) return;
+    const shareBtn = document.getElementById('daily-share-btn');
     if (hasDailyBeenPlayed()) {
         const s = getDailyScore();
         el.innerText = `${t('daily_done')} ${s ? formatScore(s) : '?'}`;
         el.style.color = '#2ecc71';
+        if (shareBtn) shareBtn.classList.remove('hidden');
     } else {
         el.innerText = t('daily_play');
         el.style.color = '';
+        if (shareBtn) shareBtn.classList.add('hidden');
     }
 }
 
@@ -48,8 +51,11 @@ function startGameMode(mode, levelId = null) {
     coresTotal = 0;
     pendingCoreTick = false;
     isGameOver = false;
-    isProcessingSwap = false; 
+    isProcessingSwap = false;
     selectedTile = null;
+    // Boostery: limit raz na grę resetuje się przy każdym starcie,
+    // pasek pokazuje się tylko w Fabule i Arcade (v1.6).
+    if (typeof resetBoostersForGame === 'function') resetBoostersForGame(mode);
 
     document.getElementById('main-menu').classList.add('hidden');
     const mapModal = document.getElementById('level-map-modal');
@@ -198,7 +204,14 @@ function handleTileClick(clickedDomElement) {
     const r = parseInt(clickedDomElement.dataset.row);
     const c = parseInt(clickedDomElement.dataset.col);
     const clickedTileCoords = { row: r, col: c };
-    
+
+    // Aktywny booster przejmuje kliknięcie (młotek może celować też
+    // w lód i rdzeń, których normalny ruch nie rusza).
+    if (typeof handleBoosterTileClick === 'function'
+        && handleBoosterTileClick(r, c)) {
+        return;
+    }
+
     if (isObstacleCell(r, c)) {
         playSound('error');
         clickedDomElement.classList.add('shake');
@@ -243,6 +256,9 @@ function getSwipePoint(ev) {
 
 function onSwipeStart(ev, domTile) {
     if (isProcessingSwap || isGameOver) return;
+    // Przy aktywnym boosterze gest nie wykonuje ruchu — gracz klika
+    // kafelki, a klik po puszczeniu obsłuży handleTileClick.
+    if (typeof activeBooster !== 'undefined' && activeBooster) return;
     const p = getSwipePoint(ev);
     swipeStart = { x: p.x, y: p.y, tile: domTile };
 
@@ -414,7 +430,8 @@ function returnToMenu() {
     document.getElementById('main-menu').classList.remove('hidden');
     document.getElementById('gameplay-area').classList.add('hidden');
     document.getElementById('game-over-modal').classList.add('hidden');
-    
+
+    if (typeof cancelActiveBooster === 'function') cancelActiveBooster();
     updateCampaignUI();
     updateDailyStatus();
 }

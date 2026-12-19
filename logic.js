@@ -75,9 +75,13 @@ function findMatchGroups() {
     return groups;
 }
 
-function executeSwapAnimation(tile1, tile2) {
-    isProcessingSwap = true; 
-    iceBrokenThisTurn = 0; 
+function executeSwapAnimation(tile1, tile2, options = {}) {
+    // freeSwap (booster Zamiana, v1.6): bez zużycia ruchu, bez odliczania
+    // rdzenia i bez auto-spreadu, a bez dopasowania zamiana zostaje.
+    const freeSwap = !!options.freeSwap;
+    isProcessingSwap = true;
+    iceBrokenThisTurn = freeSwap ? 1 : 0;
+    if (freeSwap) pendingCoreTick = false;
 
     const gem1 = board[tile1.row][tile1.col];
     const gem2 = board[tile2.row][tile2.col];
@@ -91,9 +95,9 @@ function executeSwapAnimation(tile1, tile2) {
         const groups = findMatchGroups();
 
         if (p1 !== 'none' && p2 !== 'none') {
-            if(gameMode !== 'relax') movesLeft--;
-            pendingCoreTick = true;
-            updateScoreUI(1); handleEpicCombo(tile1, tile2, gem1, gem2); return; 
+            if(gameMode !== 'relax' && !freeSwap) movesLeft--;
+            pendingCoreTick = !freeSwap;
+            updateScoreUI(1); handleEpicCombo(tile1, tile2, gem1, gem2); return;
         }
 
         let isColorBombSwap = false; let targetColor = null; let bombCoord = null;
@@ -101,8 +105,8 @@ function executeSwapAnimation(tile1, tile2) {
         else if (p1 === 'color' && getBase(gem2) !== null) { isColorBombSwap = true; targetColor = getBase(gem2); bombCoord = tile2; }
 
         if (groups.length > 0 || isColorBombSwap) {
-            if(gameMode !== 'relax') movesLeft--;
-            pendingCoreTick = true;
+            if(gameMode !== 'relax' && !freeSwap) movesLeft--;
+            pendingCoreTick = !freeSwap;
             updateScoreUI(1);
             if (isColorBombSwap) {
                 playSound('electric'); let colorCoords = [];
@@ -115,8 +119,12 @@ function executeSwapAnimation(tile1, tile2) {
                 board[bombCoord.row][bombCoord.col] = targetColor;
             }
             processDestruction(groups, 1, [tile1, tile2]);
+        } else if (freeSwap) {
+            // Booster Zamiana: brak dopasowania to nie błąd, zamiana zostaje.
+            isProcessingSwap = false;
+            checkDeadlockAndShuffle();
         } else {
-            playSound('error'); 
+            playSound('error');
             board[tile1.row][tile1.col] = gem1; board[tile2.row][tile2.col] = gem2;
             domBoard[tile1.row][tile1.col] = dom1; domBoard[tile2.row][tile2.col] = dom2;
             updateTilePosition(dom1, tile1.row, tile1.col); updateTilePosition(dom2, tile2.row, tile2.col);
@@ -170,6 +178,7 @@ function handleEpicCombo(tile1, tile2, gem1, gem2) {
 }
 
 function processDestruction(groups, comboMultiplier, swapCoords = []) {
+    if (typeof recordCombo === 'function') recordCombo(comboMultiplier);
     let pendingSpawns = []; let initialDestroyCoords = [];
     // Obrazenia przeszkod w tej kaskadzie: klucz "r,c" -> maks. obrazenia.
     // Dopasowanie obok = 1, power-up (wybuch bomby, linia krzyza, blyskawica,
@@ -185,6 +194,9 @@ function processDestruction(groups, comboMultiplier, swapCoords = []) {
     };
 
     groups.forEach(group => {
+        // Młotek (v1.6) trafia dokładnie jeden kafelek — sąsiednie
+        // przeszkody nie dostają obrażeń jak przy dopasowaniu obok.
+        if (group.isHammerTrigger) return;
         group.coords.forEach(coord => {
             const neighbors = [{r: coord.r-1, c: coord.c}, {r: coord.r+1, c: coord.c}, {r: coord.r, c: coord.c-1}, {r: coord.r, c: coord.c+1}];
             neighbors.forEach(n => addObstacleDamage(n.r, n.c, 1));
@@ -310,6 +322,7 @@ function damageObstacle(r, c, dmg) {
             coreBoard[r][c] = null;
             coresRemaining = Math.max(0, coresRemaining - 1);
             score += 100;
+            if (typeof recordCoreDestroyed === 'function') recordCoreDestroyed();
             createFloatingText(r, c, t('core_destroyed'), "core-text");
             playSound('explosion');
             if (domTile) {
@@ -334,6 +347,7 @@ function damageObstacle(r, c, dmg) {
         thickIceBoard[r][c] = false;
         iceRemaining--;
         score += 50;
+        if (typeof recordIceDestroyed === 'function') recordIceDestroyed(1);
         createFloatingText(r, c, "+50", "ice-text");
         if (domTile) {
             domTile.classList.add('ice-break');

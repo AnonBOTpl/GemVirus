@@ -31,6 +31,9 @@
   - **📅 Wyzwanie Dnia:** Jedna unikalna plansza każdego dnia — taka sama dla wszystkich graczy. Rywalizuj w dziennym rankingu!
   - **☕ Tryb Relaks:** Nieskończona rozgrywka, bez limitu ruchów i bez wirusa.
 - **🏆 Globalny Ranking:** Wyniki z Arcade i Wyzwania Dnia zapisywane online. Sprawdź swoje miejsce wśród innych graczy.
+- **🔨 Boostery:** Młotek, Zamiana i +5 ruchów — zdobywane za kamienie milowe gwiazdek, Wyzwanie Dnia i osiągnięcia (bez mikropłatności), każdy raz na grę w Fabule i Arcade. Daily zostaje bez boosterów, żeby ranking był uczciwy.
+- **🏅 Osiągnięcia i seria Daily:** 10 odznak do odblokowania (pierwszy rdzeń, 500 rozbitych lodów, combo ×5, 90 gwiazdek, seria Daily 7 dni…), widoczne w panelu statystyk.
+- **📤 Udostępnianie wyniku Daily:** Wyślij znajomym dzisiejszy wynik i serię jednym kliknięciem.
 - **📊 Statystyki Gracza:** Śledź liczbę rozgrywek, rekordy, średni wynik, ukończone poziomy i ulubiony tryb.
 - **🎉 Konfetti:** Świętuj nowe rekordy i ukończone poziomy z efektem konfetti.
 - **📱 Wsparcie PWA:** Zainstaluj GemVirus na telefonie lub komputerze jak prawdziwą aplikację — działa też offline.
@@ -44,7 +47,8 @@
 1. **Przesuń** owoc w stronę sąsiada, z którym chcesz go zamienić — albo **kliknij** owoc, a potem kliknij sąsiada.
 2. **Ułóż linię 3** (lub więcej) takich samych owoców, aby zniknęły.
 3. **Rozbij Lód!** Układaj dopasowania tuż obok zamrożonych bloków, aby skruszyć lód. Nie ignoruj go, inaczej wirus zaleje planszę. W rozdziale 3 **gruby lód** wymaga dwóch trafień (albo jednego power-upa), a **rdzeń wirusa** co kilka ruchów zaraża sąsiada, dopóki go nie zniszczysz.
-4. Gdy skończą się ruchy, pozostałe Power-Upy wybuchają automatycznie. Nie chcesz czekać? Kliknij **⏩ Przyspiesz** — wynik będzie dokładnie taki sam.
+4. **Utknąłeś? Użyj boostera** z paska pod planszą (Fabuła i Arcade): 🔨 Młotek niszczy jeden kafelek albo trafia lód/rdzeń, 🔄 Zamiana wymienia dowolne dwa owoce, ⏩ dokłada 5 ruchów. Każdy booster działa raz na grę i nie zużywa ruchu.
+5. Gdy skończą się ruchy, pozostałe Power-Upy wybuchają automatycznie. Nie chcesz czekać? Kliknij **⏩ Przyspiesz** — wynik będzie dokładnie taki sam.
 
 ## 🛠️ Uruchomienie Lokalne
 
@@ -58,6 +62,13 @@ Aby zagrać lokalnie, nie potrzebujesz serwera ani instalacji. Wystarczy przegl�
 3. Gotowe!
 
 ## 📋 Historia Zmian (Changelog)
+
+### v1.6.0
+- Dodano **boostery** — 🔨 Młotek (niszczy jeden kafelek albo zadaje lodowi/rdzeniowi 1 obrażenie), 🔄 Zamiana (wymienia dowolne dwa owoce, nawet bez dopasowania) i ⏩ +5 ruchów; żaden nie zużywa ruchu, nie odlicza rdzenia ani nie rozprzestrzenia wirusa, a każdy działa **raz na grę**
+- Boostery **zdobywa się w grze**, nigdy nie kupuje: pakiet startowy po jednym (też dla obecnych graczy), kamienie milowe co 10 ⭐ (liczone wstecznie), jeden za ukończenie Wyzwania Dnia i kilka z osiągnięć
+- Boostery działają tylko w **Fabule i Arcade** — Daily zostaje bez boosterów, żeby ranking był uczciwy, a Relaks ich nie potrzebuje
+- Dodano **10 osiągnięć** w panelu statystyk (pierwszy zniszczony rdzeń, 100/500 rozbitych lodów, combo ×5, 30/90 gwiazdek, ukończony rozdział 3, serie Daily…), z powiadomieniem przy odblokowaniu; te już spełnione odblokowują się same przy pierwszym uruchomieniu
+- Dodano licznik **serii Daily** i przycisk **Udostępnij wynik** po Wyzwaniu Dnia (systemowe udostępnianie na telefonie, schowek na komputerze)
 
 ### v1.5.0
 - **Rozdział 3** — 10 nowych poziomów Fabuły (21–30), 3 rozdziały na mapie poziomów, suma gwiazdek ⭐ /90; ukończenie poziomu 20 odblokowuje 21, także graczom, którzy przeszli dawny finał w v1.4
