@@ -15,6 +15,7 @@ const TRANSLATIONS = {
         
         settings_title: "Settings",
         sound_fx: "Sound Effects:",
+        music_fx: "Music:",
         sound_on: "ON",
         sound_off: "OFF",
         language: "Language:",
@@ -128,6 +129,7 @@ const TRANSLATIONS = {
         
         settings_title: "Ustawienia",
         sound_fx: "Dźwięki:",
+        music_fx: "Muzyka:",
         sound_on: "WŁ",
         sound_off: "WYŁ",
         language: "Język:",

@@ -160,7 +160,7 @@
             <!-- Credits Footer -->
             <div class="credits-footer">
                 Created by <strong>AnonBOTpl</strong> |
-                <a href="https://github.com/AnonBOTpl/GemVirus" target="_blank">GitHub Repository</a> | v1.8.0
+                <a href="https://github.com/AnonBOTpl/GemVirus" target="_blank">GitHub Repository</a> | v1.9.0
             </div>
         </div>
     </div>
@@ -233,6 +233,14 @@
                 </select>
             </div>
             
+            <div class="setting-row">
+                <span data-i18n="music_fx">Music:</span>
+                <select id="setting-music" onchange="changeSetting('music', this.value === 'true')">
+                    <option value="true" data-i18n="sound_on">ON</option>
+                    <option value="false" data-i18n="sound_off">OFF</option>
+                </select>
+            </div>
+
             <div class="setting-row">
                 <span data-i18n="language">Language:</span>
                 <select id="setting-lang" onchange="changeSetting('lang', this.value)">

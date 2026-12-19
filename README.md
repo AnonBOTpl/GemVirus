@@ -65,6 +65,11 @@ To run the game locally, you just need a web browser! No installation required.
 
 ## 📋 Changelog
 
+### v1.9.0 — New Sounds & Background Music
+- **Richer synth sound effects, still no external files:** layered matches and combos that climb with the multiplier, deep bomb and cross-bomb explosions, crackling lightning, ice cracking and shattering, Virus Core hits, alarm and destruction, virus spread, boosters, the hammer, +5 moves, bomb conversion, shuffling, stars and win/lose jingles. A compressor and a touch of reverb keep overlapping cascades from turning into a cacophony
+- **Background music with three moods:** a 16-bar chord progression (Am–F–C–G …) plays calmly during the game, speeds up with tension when you are down to 5 moves or fewer (and calms back down after a +5 booster), and switches to a fast finale during move conversion and the end-of-level detonation. It stops on the game-over screen and back in the menu
+- **Separate Music toggle** in Settings next to Sound Effects (on by default, also for existing players); turning music off stops the loop immediately
+
 ### v1.8.0 — SVG Graphics & Particles
 - **Hand-drawn SVG fruit:** apples, gems, grapes, lemons and cherries are now vector icons drawn in code (gradients and gloss, dark-lab style) instead of emoji — they look identical on every system and stay sharp at any board size. Bombs and cross bombs are badges in the tile corner, so the fruit color underneath stays visible; lightning replaces the fruit. Ice is a translucent cracked layer over the fruit, thick ice has a heavier frame and more cracks, and the Virus Core is a spiky green virus with its counter
 - **Particles and juice:** destroyed fruit bursts into particles in its own color, bombs and cross bombs explode with a shockwave and a subtle board shake, lightning flashes, ice breaks into shards, the Core pulses and bursts when destroyed, and combos ring out from the center. All effects are pure code (no external assets), respect `prefers-reduced-motion`, and speed up with the endgame "Speed up" button without affecting game logic

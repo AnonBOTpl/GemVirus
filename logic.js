@@ -109,7 +109,7 @@ function executeSwapAnimation(tile1, tile2, options = {}) {
             pendingCoreTick = !freeSwap;
             updateScoreUI(1);
             if (isColorBombSwap) {
-                playSound('electric'); let colorCoords = [];
+                playSound('bolt'); let colorCoords = [];
                 for(let r=0; r<BOARD_SIZE; r++) for(let c=0; c<BOARD_SIZE; c++) {
                     if (!coreBoard[r][c] && (getBase(board[r][c]) === targetColor || (r===bombCoord.row && c===bombCoord.col))) colorCoords.push({r,c});
                 }
@@ -135,7 +135,7 @@ function executeSwapAnimation(tile1, tile2, options = {}) {
 }
 
 function handleEpicCombo(tile1, tile2, gem1, gem2) {
-    playSound('electric'); 
+    playSound('bolt'); 
     let p1 = getPower(gem1); let p2 = getPower(gem2);
     let group = { color: 'epic', coords: [], isEpicTrigger: true };
 
@@ -238,13 +238,12 @@ function processDestruction(groups, comboMultiplier, swapCoords = []) {
 
         // Rozszerzenie wybuchu power-upa zawsze zadaje 2 obrazenia lodowi
         // i rdzeniom, ktore obejmie.
-        if (power === 'bomb') { playSound('explosion'); for(let rr = current.r - 1; rr <= current.r + 1; rr++) for(let cc = current.c - 1; cc <= current.c + 1; cc++) queue.push({r: rr, c: cc, dmg: 2}); }
-        else if (power === 'cross') { playSound('explosion'); for(let i = 0; i < BOARD_SIZE; i++) { queue.push({r: current.r, c: i, dmg: 2}); queue.push({r: i, c: current.c, dmg: 2}); } }
-        else if (power === 'color') { playSound('electric'); let randomColor = GEM_TYPES[Math.floor(getRand() * GEM_TYPES.length)]; for(let r=0; r<BOARD_SIZE; r++) for(let c=0; c<BOARD_SIZE; c++) if (!coreBoard[r][c] && getBase(board[r][c]) === randomColor) queue.push({r,c, dmg: 2}); }
+        if (power === 'bomb') { playSound('bomb'); for(let rr = current.r - 1; rr <= current.r + 1; rr++) for(let cc = current.c - 1; cc <= current.c + 1; cc++) queue.push({r: rr, c: cc, dmg: 2}); }
+        else if (power === 'cross') { playSound('cross'); for(let i = 0; i < BOARD_SIZE; i++) { queue.push({r: current.r, c: i, dmg: 2}); queue.push({r: i, c: current.c, dmg: 2}); } }
+        else if (power === 'color') { playSound('bolt'); let randomColor = GEM_TYPES[Math.floor(getRand() * GEM_TYPES.length)]; for(let r=0; r<BOARD_SIZE; r++) for(let c=0; c<BOARD_SIZE; c++) if (!coreBoard[r][c] && getBase(board[r][c]) === randomColor) queue.push({r,c, dmg: 2}); }
     }
 
     if (obstacleDamage.size > 0) {
-        playSound('ice');
         // Trafienie przeszkody (nawet samo pekniecie grubego lodu) liczy
         // sie jako walka z wirusem - stary auto-spread wtedy nie dziala.
         iceBrokenThisTurn += obstacleDamage.size;
@@ -342,7 +341,7 @@ function damageObstacle(r, c, dmg) {
             if (typeof recordCoreDestroyed === 'function') recordCoreDestroyed();
             createFloatingText(r, c, t('core_destroyed'), "core-text");
             if (typeof spawnObstacleEffects === 'function') spawnObstacleEffects(r, c, 'core', true);
-            playSound('explosion');
+            playSound('coreDestroy');
             if (domTile) {
                 domTile.classList.add('ice-break');
                 setTimeout(() => { domTile.classList.remove('ice-break'); applyGemVisuals(domTile, r, c); }, animDelay(300));
@@ -351,6 +350,7 @@ function damageObstacle(r, c, dmg) {
             score += 25;
             createFloatingText(r, c, "+25", "core-text");
             if (typeof spawnObstacleEffects === 'function') spawnObstacleEffects(r, c, 'core', false);
+            playSound('coreHit');
             if (domTile) {
                 applyGemVisuals(domTile, r, c);
                 domTile.classList.add('ice-crack-hit');
@@ -369,6 +369,7 @@ function damageObstacle(r, c, dmg) {
         if (typeof recordIceDestroyed === 'function') recordIceDestroyed(1);
         createFloatingText(r, c, "+50", "ice-text");
         if (typeof spawnObstacleEffects === 'function') spawnObstacleEffects(r, c, 'ice', true);
+        playSound('iceBreak');
         if (domTile) {
             domTile.classList.add('ice-break');
             setTimeout(() => { domTile.classList.remove('ice-break'); applyGemVisuals(domTile, r, c); }, animDelay(300));
@@ -378,6 +379,7 @@ function damageObstacle(r, c, dmg) {
         score += 25;
         createFloatingText(r, c, "+25", "ice-text");
         if (typeof spawnObstacleEffects === 'function') spawnObstacleEffects(r, c, 'ice', false);
+        playSound('iceCrack');
         if (domTile) {
             applyGemVisuals(domTile, r, c);
             domTile.classList.add('ice-crack-hit');
@@ -406,7 +408,7 @@ function tickVirusCores() {
         }
     }
     if (warn) {
-        playSound('error');
+        playSound('coreWarn');
         createFloatingText(3, 3, t('core_warning'), "core-warning-text");
     }
 }
@@ -424,7 +426,7 @@ function infectFromCore(r, c) {
         if (!currentLevelData.virusSpawned) currentLevelData.virusSpawned = 0;
         currentLevelData.virusSpawned++;
     }
-    playSound('error');
+    playSound('virus');
     const domTile = domBoard[target.r] ? domBoard[target.r][target.c] : null;
     if (domTile) {
         applyGemVisuals(domTile, target.r, target.c);
@@ -458,7 +460,7 @@ function spreadVirusIce() {
             currentLevelData.virusSpawned++;
         }
 
-        playSound('error'); 
+        playSound('virus'); 
         const domTile = domBoard[target.r][target.c];
         applyGemVisuals(domTile, target.r, target.c);
         domTile.classList.add('shake');
@@ -491,6 +493,7 @@ const ENDGAME_MOVE_BONUS_POINTS = 100;
 let endgameBombsConverted = 0;
 
 function startEndgameMovesConversion() {
+    if (typeof setMusicFinale === 'function') setMusicFinale();
     endgameConversionActive = true;
     endgameConversionDone = true;
     endgameDetonationActive = true; // blokuje tasowanie jak detonacja
@@ -540,7 +543,7 @@ function convertNextEndgameMove() {
                 setTimeout(() => domTile.classList.remove('bomb-spawn'), animDelay(450));
             }
             createFloatingText(target.r, target.c, '💣', 'bomb-text');
-            playSound('click');
+            playSound('spawn');
         }
     }
     if (!converted) {
@@ -590,6 +593,7 @@ function checkWinLossConditions() {
             // nie odpalaj drugiej rownolegle; settle kaskady wywola
             // checkWinLossConditions ponownie po zwolnieniu guarda.
             if (endgameDetonationScheduled) return;
+            if (typeof setMusicFinale === 'function') setMusicFinale();
             endgameDetonationActive = true;
             endgameDetonationScheduled = true;
             isProcessingSwap = true;
@@ -737,7 +741,7 @@ function checkDeadlockAndShuffle() {
         // No moves left! Shuffle the board!
         isProcessingSwap = true;
         createFloatingText(3, 3, t('shuffling'), "combo-active");
-        playSound('explosion');
+        playSound('shuffle');
         
         setTimeout(() => {
             shuffleBoard();

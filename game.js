@@ -125,6 +125,7 @@ function startGameMode(mode, levelId = null) {
     
     createDOMBoard();
     resetHintTimer();
+    if (typeof startMusicForGame === 'function') startMusicForGame();
 }
 
 function generateBoard(iceCount, thickIceCount = 0, coreCount = 0, coreInterval = 3, coreStartCounters = null) {
@@ -227,12 +228,12 @@ function handleTileClick(clickedDomElement) {
     if (!selectedTile) {
         selectedTile = clickedTileCoords;
         highlightSelectedTile();
-        playSound('click'); 
+        playSound('select'); 
     } else {
         if (selectedTile.row === r && selectedTile.col === c) {
             selectedTile = null;
             clearHighlights();
-            playSound('click'); 
+            playSound('select'); 
         } else if (areAdjacent(selectedTile, clickedTileCoords)) {
             clearHighlights();
             playSound('swap'); 
@@ -241,7 +242,7 @@ function handleTileClick(clickedDomElement) {
         } else {
             selectedTile = clickedTileCoords;
             highlightSelectedTile();
-            playSound('click');
+            playSound('select');
         }
     }
 }
@@ -432,6 +433,7 @@ function returnToMenu() {
         if (!confirmExit) return;
     }
 
+    if (typeof stopMusic === 'function') stopMusic();
     document.getElementById('main-menu').classList.remove('hidden');
     document.getElementById('gameplay-area').classList.add('hidden');
     document.getElementById('game-over-modal').classList.add('hidden');
@@ -474,6 +476,7 @@ function openSettings() {
     document.getElementById('settings-modal').classList.remove('hidden');
     
     document.getElementById('setting-sound').value = settings.sound.toString();
+    document.getElementById('setting-music').value = settings.music.toString();
     document.getElementById('setting-lang').value = settings.lang;
 }
 
@@ -483,18 +486,26 @@ function closeSettings() {
 
 function changeSetting(key, value) {
     settings[key] = value;
+    if ((key === 'sound' || key === 'music') && value) initAudio();
     saveSettings();
     applySettings();
 }
 
 function applySettings() {
     // v1.7: wyglad i rozmiar planszy sa stale (CSS), ustawienia to tylko
-    // dzwiek i jezyk.
+    // dzwiek, muzyka (v1.9) i jezyk. Wylaczenie muzyki zatrzymuje petle
+    // od razu; wlaczenie wznawia ja, jesli trwa rozgrywka.
     updateTranslations();
+    if (typeof updateMusicMode === 'function') updateMusicMode();
 }
 
 // Boot up listeners
 document.body.addEventListener('click', initAudio, { once: true });
+// Dzwiek przyciskow menu i modali (v1.9) - kafelki i boostery maja wlasne.
+document.body.addEventListener('click', (ev) => {
+    const btn = ev.target && ev.target.closest ? ev.target.closest('.btn') : null;
+    if (btn) playSound('click');
+});
 // Puszczenie przycisku/palca poza plansza konczy gest - inaczej zostalby
 // "zawieszony" i mieszal przy kolejnym ruchu.
 document.addEventListener('pointerup', onSwipeEnd);

@@ -63,6 +63,11 @@ Aby zagrać lokalnie, nie potrzebujesz serwera ani instalacji. Wystarczy przegl�
 
 ## 📋 Historia Zmian (Changelog)
 
+### v1.9.0 — Nowe dźwięki i muzyka w tle
+- **Bogatsze efekty syntezatora, nadal bez zewnętrznych plików:** warstwowe dopasowania i combo rosnące z mnożnikiem, głębokie wybuchy bomby i krzyża, trzeszcząca błyskawica, pękający i rozbijany lód, trafienia, alarm i zniszczenie rdzenia wirusa, szerzenie się wirusa, boostery, młotek, +5 ruchów, konwersja ruchów na bomby, tasowanie, gwiazdki oraz jingle wygranej i przegranej. Kompresor i odrobina pogłosu pilnują, żeby nakładające się kaskady nie zamieniły się w kakofonię
+- **Muzyka w tle w trzech nastrojach:** progresja 16 taktów (Am–F–C–G …) gra spokojnie podczas rozgrywki, przyspiesza z napięciem, gdy zostaje Ci 5 ruchów lub mniej (i uspokaja się po boosterze +5), a podczas konwersji ruchów i detonacji końcowej przełącza się na szybki finał. Zatrzymuje się na ekranie końca gry i po powrocie do menu
+- **Osobny przełącznik Muzyka** w ustawieniach obok Dźwięków (domyślnie włączona, także dla obecnych graczy); wyłączenie zatrzymuje pętlę od razu
+
 ### v1.8.0 — Grafiki SVG i cząsteczki
 - **Owoce rysowane jako SVG:** jabłka, klejnoty, winogrona, cytryny i wiśnie to teraz ikony wektorowe rysowane kodem (gradienty i połysk, styl mrocznego laboratorium) zamiast emoji — wyglądają tak samo na każdym systemie i są ostre przy każdej wielkości planszy. Bomba i krzyż to odznaki w rogu kafelka, więc kolor owocu pod spodem nadal widać; błyskawica zastępuje owoc. Lód to półprzezroczysta warstwa z pęknięciami nad owocem, gruby lód ma grubszą ramkę i więcej pęknięć, a rdzeń wirusa to zielony wirus z kolcami i licznikiem
 - **Cząsteczki i efekty:** zniszczony owoc rozpryskuje się cząsteczkami w swoim kolorze, bomba i krzyż wybuchają z falą uderzeniową i subtelnym trzęsieniem planszy, błyskawica błyska, lód pęka na odłamki, rdzeń pulsuje i wybucha po zniszczeniu, a combo rozchodzi się pierścieniem od środka. Wszystkie efekty to czysty kod (bez zewnętrznych assetów), szanują `prefers-reduced-motion` i przyspieszają razem z przyciskiem „Przyspiesz”, nie wpływając na logikę gry

@@ -278,6 +278,7 @@ function updateTilePosition(tileDom, row, col) {
 }
 
 function updateScoreUI(currentCombo) {
+    if (typeof updateMusicMode === 'function') updateMusicMode();
     document.getElementById('score-display').innerText = score;
     
     const comboElement = document.getElementById('combo-display');
@@ -316,6 +317,7 @@ function updateScoreUI(currentCombo) {
 }
 
 function showGameOver(isVictory = false) {
+    if (typeof stopMusic === 'function') stopMusic();
     isGameOver = true;
     isProcessingSwap = true;
     // Detonacja koncowa dobiegla konca - wynik (z punktami z detonacji)
@@ -356,7 +358,7 @@ function showGameOver(isVictory = false) {
     if (typeof cancelActiveBooster === 'function') cancelActiveBooster();
     
     if (gameMode === 'arcade') {
-        playSound('gameover');
+        playSound('lose');
         title.innerText = t('out_of_moves');
         title.style.color = "#e74c3c";
         if (score > bestScore) {
@@ -372,7 +374,7 @@ function showGameOver(isVictory = false) {
         }
     } else if (gameMode === 'story') {
         if (isVictory) {
-            playSound('match', 3); 
+            playSound('win');
             title.innerText = t('level_complete');
             title.style.color = "#2ecc71";
             subtitle.innerText = t('awesome_job');
@@ -381,6 +383,7 @@ function showGameOver(isVictory = false) {
 
             // v1.4: gwiazdki za tę próbę + rekord poziomu (tylko w górę).
             const result = recordLevelResult(currentLevelData, score, movesForRecord);
+            if (result.stars > 0) setTimeout(() => playSound('star'), 650);
             if (starsDisplay) {
                 starsDisplay.innerText = starsText(result.stars);
                 starsDisplay.classList.remove('hidden');
@@ -411,7 +414,7 @@ function showGameOver(isVictory = false) {
                 subtitle.innerText = t('you_beat');
             }
         } else {
-            playSound('gameover');
+            playSound('lose');
             title.innerText = t('level_failed');
             title.style.color = "#e74c3c";
             subtitle.innerText = t('ran_out');
@@ -419,7 +422,7 @@ function showGameOver(isVictory = false) {
     }
     
     if (gameMode === 'daily') {
-        playSound('match', 3);
+        playSound('win');
         title.innerText = t('daily_complete');
         title.style.color = '#e67e22';
         subtitle.innerText = t('daily_complete_sub');

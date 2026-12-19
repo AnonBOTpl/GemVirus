@@ -471,7 +471,7 @@ function selectBooster(type) {
     boosterSwapFirstTile = null;
     selectedTile = null;
     if (typeof clearHighlights === 'function') clearHighlights();
-    playSound('click');
+    playSound('booster');
     renderBoosterBar();
 }
 
@@ -482,7 +482,8 @@ function useMovesBooster() {
     activeBooster = null;
     updateScoreUI(1);
     createFloatingText(3, 3, '+5', 'booster-text');
-    playSound('match', 2);
+    playSound('moves');
+    if (typeof updateMusicMode === 'function') updateMusicMode();
     renderBoosterBar();
     return true;
 }
@@ -512,7 +513,7 @@ function useHammerBooster(r, c) {
     isProcessingSwap = true;
     iceBrokenThisTurn = 1; // bez auto-spreadu po boosterze
     pendingCoreTick = false; // bez odliczania rdzenia
-    playSound('explosion');
+    playSound('hammer');
     if (isObstacleCell(r, c)) {
         damageObstacle(r, c, 1);
         updateScoreUI(1);

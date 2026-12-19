@@ -110,6 +110,7 @@ let settings = (() => {
     try { saved = JSON.parse(localStorage.getItem('match3_settings')) || {}; } catch (e) { saved = {}; }
     return {
         sound: saved.sound !== false,
+        music: saved.music !== false, // v1.9: brak pola = muzyka wlaczona
         lang: saved.lang === 'pl' ? 'pl' : 'en'
     };
 })();
