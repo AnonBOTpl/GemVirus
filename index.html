@@ -7,6 +7,8 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-title" content="GemVirus">
     <link rel="manifest" href="manifest.json">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%20100%20100%27%3E%3Crect%20width%3D%27100%27%20height%3D%27100%27%20rx%3D%2720%27%20fill%3D%27%230b1620%27%2F%3E%3Cg%20stroke%3D%27%2316a34a%27%20stroke-width%3D%276%27%20stroke-linecap%3D%27round%27%3E%3Cpath%20d%3D%27M50%2010v12M50%2078v12M10%2050h12M78%2050h12M22%2022l8%208M70%2070l8%208M78%2022l-8%208M30%2070l-8%208%27%2F%3E%3C%2Fg%3E%3Ccircle%20cx%3D%2750%27%20cy%3D%2750%27%20r%3D%2724%27%20fill%3D%27%2322c55e%27%2F%3E%3Ccircle%20cx%3D%2742%27%20cy%3D%2744%27%20r%3D%275%27%20fill%3D%27%23052e16%27%2F%3E%3Ccircle%20cx%3D%2759%27%20cy%3D%2756%27%20r%3D%277%27%20fill%3D%27%23052e16%27%20opacity%3D%27.75%27%2F%3E%3C%2Fsvg%3E">
+    <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%20100%20100%27%3E%3Crect%20width%3D%27100%27%20height%3D%27100%27%20rx%3D%2720%27%20fill%3D%27%230b1620%27%2F%3E%3Cg%20stroke%3D%27%2316a34a%27%20stroke-width%3D%276%27%20stroke-linecap%3D%27round%27%3E%3Cpath%20d%3D%27M50%2010v12M50%2078v12M10%2050h12M78%2050h12M22%2022l8%208M70%2070l8%208M78%2022l-8%208M30%2070l-8%208%27%2F%3E%3C%2Fg%3E%3Ccircle%20cx%3D%2750%27%20cy%3D%2750%27%20r%3D%2724%27%20fill%3D%27%2322c55e%27%2F%3E%3Ccircle%20cx%3D%2742%27%20cy%3D%2744%27%20r%3D%275%27%20fill%3D%27%23052e16%27%2F%3E%3Ccircle%20cx%3D%2759%27%20cy%3D%2756%27%20r%3D%277%27%20fill%3D%27%23052e16%27%20opacity%3D%27.75%27%2F%3E%3C%2Fsvg%3E">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="GemVirus — a match-3 game where a virus infects the board with ice. 30 levels, Virus Core, Thick Ice and a Daily Challenge. Play free in your browser.">
     <meta property="og:type" content="website">
@@ -124,82 +126,88 @@
             <h1 class="game-title" data-i18n="title">GEM<span>VIRUS</span></h1>
             <p data-i18n="select_mode">Select Game Mode</p>
             
-            <button class="btn menu-btn" onclick="openLevelMap()">
+            <button class="btn menu-btn mode-btn mode-story" onclick="openLevelMap()">
                 <span data-i18n="story_mode">📖 Story Mode</span>
                 <span class="sub-text" id="level-progress-text">Level 1</span>
-                <span class="sub-text" id="max-level-text" style="color: #facc15; font-size: 0.8rem; margin-top: 5px;">Record: Level 1</span>
-                <span class="sub-text" id="total-stars-text" style="color: #facc15; font-size: 0.85rem;">⭐ 0/90</span>
+                <span class="sub-text sub-record" id="max-level-text">Record: Level 1</span>
+                <span class="sub-text sub-stars" id="total-stars-text">⭐ 0/90</span>
                 <span class="reset-campaign hidden" id="reset-campaign-btn" data-i18n="reset_campaign"
                       role="button" tabindex="0"
                       onclick="confirmResetCampaign(event)"
                       onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();confirmResetCampaign(event);}">↺ Reset</span>
             </button>
-            <button class="btn menu-btn" onclick="startGameMode('arcade')">
+            <button class="btn menu-btn mode-btn mode-arcade" onclick="startGameMode('arcade')">
                 <span data-i18n="arcade_mode">⏱️ Arcade Mode</span>
                 <span class="sub-text" data-i18n="arcade_desc">30 Moves - High Score</span>
             </button>
-            <button class="btn menu-btn" style="background-color: #ea580c;" onclick="startDailyChallenge()">
+            <button class="btn menu-btn mode-btn mode-daily" onclick="startDailyChallenge()">
                 <span data-i18n="daily_btn">📅 Daily Challenge</span>
                 <span class="sub-text" id="daily-status-text">Play today's challenge!</span>
             </button>
-            <button id="daily-share-btn" class="btn hidden" style="background-color: #c2410c; width: 300px; padding: 10px; font-size: 1rem;" onclick="shareDailyResult()" data-i18n="share_daily">📤 Share result</button>
-            <button class="btn menu-btn relax-btn" onclick="startGameMode('relax')">
+            <button id="daily-share-btn" class="btn menu-btn secondary-btn hidden" onclick="shareDailyResult()" data-i18n="share_daily">📤 Share result</button>
+            <button class="btn menu-btn mode-btn mode-relax" onclick="startGameMode('relax')">
                 <span data-i18n="relax_mode">☕ Relax Mode</span>
                 <span class="sub-text" data-i18n="relax_desc">Endless - No pressure</span>
             </button>
-            <button class="btn menu-btn" style="background-color: #7e22ce; margin-top: 10px; width: 200px; padding: 10px;" onclick="showLeaderboard()">
-                <span data-i18n="leaderboard_btn">🏆 Leaderboard</span>
-            </button>
-            <button class="btn menu-btn" style="background-color: #0d9488; margin-top: 5px; width: 200px; padding: 10px;" onclick="showStatsModal()">
-                <span data-i18n="stats_btn">📊 My Stats</span>
-            </button>
-            <button class="btn menu-btn" style="background-color: #33566e; margin-top: 5px; width: 200px; padding: 10px;" onclick="openSettings()">
-                <span data-i18n="settings_btn">⚙️ Settings</span>
-            </button>
+            <div class="menu-secondary">
+                <button class="btn secondary-btn" onclick="showLeaderboard()">
+                    <span data-i18n="leaderboard_btn">🏆 Leaderboard</span>
+                </button>
+                <button class="btn secondary-btn" onclick="showStatsModal()">
+                    <span data-i18n="stats_btn">📊 My Stats</span>
+                </button>
+                <button class="btn secondary-btn" onclick="openHelp()">
+                    <span data-i18n="help_btn">❓ How to Play</span>
+                </button>
+                <button class="btn secondary-btn" onclick="openSettings()">
+                    <span data-i18n="settings_btn">⚙️ Settings</span>
+                </button>
+            </div>
             
             <!-- Credits Footer -->
             <div class="credits-footer">
-                Created by <strong>AnonBOTpl</strong> |
-                <a href="https://github.com/AnonBOTpl/GemVirus" target="_blank">GitHub Repository</a> | v1.9.0
+                <span data-i18n="created_by">Created by</span> <strong>AnonBOTpl</strong> |
+                <a href="https://github.com/AnonBOTpl/GemVirus" target="_blank" data-i18n="github_repo">GitHub Repository</a> | v2.0.0
             </div>
         </div>
     </div>
 
     <!-- Level Map Modal (v1.4) -->
-    <div id="level-map-modal" class="modal hidden">
+    <div id="level-map-modal" class="modal hidden" role="dialog" aria-modal="true">
         <div class="modal-content level-map-content">
             <h2 data-i18n="level_map">🗺️ Level Map</h2>
             <p id="level-map-summary" class="level-map-summary">⭐ 0/90</p>
             <button id="level-map-continue" class="btn level-map-continue" onclick="continueCampaign()">▶ Continue</button>
             <div id="level-map-grid" class="level-map-grid"></div>
             <p class="level-map-legend" data-i18n="stars_legend">★ finish · ★★ 25% moves left or 150% of goal · ★★★ 40% moves left</p>
-            <button class="btn" onclick="closeLevelMap()" style="background-color: #33566e; width: 100%;" data-i18n="close_btn">Close</button>
+            <button class="btn btn-muted" onclick="closeLevelMap()" style="width: 100%;" data-i18n="close_btn">Close</button>
         </div>
     </div>
 
     <!-- Nick Modal -->
-    <div id="nick-modal" class="modal hidden">
+    <div id="nick-modal" class="modal hidden" role="dialog" aria-modal="true">
         <div class="modal-content">
             <h2 data-i18n="enter_nick">👤 Enter Your Nick</h2>
-            <p style="color:#3d647d; margin-bottom: 15px;">Used for the leaderboard. Max 20 characters.</p>
+            <p class="modal-hint" data-i18n="nick_hint">Used for the leaderboard. Max 20 characters.</p>
             <input id="nick-input" type="text" maxlength="20" placeholder="Your nick..."
                 style="padding: 10px 15px; font-size: 1.1rem; border-radius: 8px; border: 2px solid #0284c7;
                 background: #0f2436; color: white; width: 100%; box-sizing: border-box; outline: none;">
-            <button id="nick-confirm-btn" class="btn" style="margin-top: 15px; width: 100%;">✅ Confirm</button>
+            <button id="nick-confirm-btn" class="btn" style="margin-top: 15px; width: 100%;" data-i18n="nick_confirm">✅ Confirm</button>
+            <button id="nick-cancel-btn" class="btn btn-muted" style="margin-top: 8px; width: 100%;" data-i18n="nick_cancel">Cancel</button>
         </div>
     </div>
 
     <!-- Leaderboard Modal -->
-    <div id="leaderboard-modal" class="modal hidden">
+    <div id="leaderboard-modal" class="modal hidden" role="dialog" aria-modal="true">
         <div class="modal-content" style="max-width: 420px; width: 95%;">
             <h2 id="leaderboard-title">🏆 Arcade Leaderboard</h2>
             <div style="display:flex;gap:8px;justify-content:center;margin:10px 0;">
                 <button class="btn lb-filter-btn" data-mode="arcade" onclick="showLeaderboard('arcade')" style="padding:6px 16px;font-size:0.85rem;opacity:1;">⏱️ Arcade</button>
-                <button class="btn lb-filter-btn" data-mode="daily" onclick="showLeaderboard('daily')" style="padding:6px 16px;font-size:0.85rem;background:#ea580c;opacity:0.4;">📅 Daily</button>
+                <button class="btn lb-filter-btn lb-daily" data-mode="daily" onclick="showLeaderboard('daily')" style="padding:6px 16px;font-size:0.85rem;opacity:0.55;">📅 Daily</button>
             </div>
             <table style="width:100%; border-collapse: collapse; margin-top: 10px;">
                 <thead>
-                    <tr style="color:#3d647d; font-size:0.85rem; border-bottom: 1px solid #1e3a4f;">
+                    <tr class="lb-head">
                         <th style="padding: 6px 10px; text-align:left;">#</th>
                         <th style="padding: 6px 10px; text-align:left;" data-i18n="th_nick">Nick</th>
                         <th style="padding: 6px 10px; text-align:right;" data-i18n="th_score">Score</th>
@@ -208,21 +216,30 @@
                 </thead>
                 <tbody id="leaderboard-tbody"></tbody>
             </table>
-            <button class="btn" onclick="closeLeaderboard()" style="margin-top: 20px; background-color: #33566e; width: 100%;">Close</button>
+            <button class="btn btn-muted" onclick="closeLeaderboard()" style="margin-top: 20px; width: 100%;" data-i18n="close_btn">Close</button>
         </div>
     </div>
 
     <!-- Stats Modal -->
-    <div id="stats-modal" class="modal hidden">
+    <div id="stats-modal" class="modal hidden" role="dialog" aria-modal="true">
         <div class="modal-content" style="max-width:400px;width:95%;">
-            <h2>📊 My Stats</h2>
+            <h2 data-i18n="stats_title">📊 My Stats</h2>
             <div id="stats-content"></div>
-            <button class="btn" onclick="closeStatsModal()" style="margin-top:20px;background-color:#33566e;width:100%;">Close</button>
+            <button class="btn btn-muted" onclick="closeStatsModal()" style="margin-top:20px;width:100%;" data-i18n="close_btn">Close</button>
+        </div>
+    </div>
+
+    <!-- Pomoc / instrukcja (v2.0 etap 2) -->
+    <div id="help-modal" class="modal hidden" role="dialog" aria-modal="true">
+        <div class="modal-content help-content">
+            <h2 data-i18n="help_title">❓ How to Play</h2>
+            <div id="help-sections"></div>
+            <button class="btn" onclick="closeHelp()" style="width: 100%;" data-i18n="close_btn">Close</button>
         </div>
     </div>
 
     <!-- Settings Modal -->
-    <div id="settings-modal" class="modal hidden">
+    <div id="settings-modal" class="modal hidden" role="dialog" aria-modal="true">
         <div class="modal-content">
             <h2 data-i18n="settings_title">Settings</h2>
 <div class="setting-row">
@@ -249,6 +266,11 @@
                 </select>
             </div>
 
+            <div class="setting-row">
+                <span data-i18n="change_nick">👤 Change nick</span>
+                <button class="btn btn-muted setting-action" onclick="editNick()" id="setting-nick-btn">—</button>
+            </div>
+
             <button class="btn" onclick="closeSettings()" style="margin-top: 15px;" data-i18n="close_btn">Close</button>
         </div>
     </div>
@@ -259,14 +281,16 @@
         <div id="stats-board">
             <div class="stat-box" id="score-container"><span data-i18n="score">Score:</span> <span id="score-display">0</span></div>
             <div class="stat-box hidden" id="best-container"><span data-i18n="best">Best:</span> <span id="best-display">0</span></div>
-            <div class="stat-box hidden" id="goal-container" style="color: #4ade80;"><span data-i18n="goal">Goal:</span> <span id="goal-display">None</span></div>
+            <div class="stat-box hidden" id="goal-container"><span data-i18n="goal">Goal:</span> <span id="goal-display"></span></div>
             <div class="stat-box hidden" id="level-counter-container" style="color: #fb923c;"><span data-i18n="level_progress">Level</span> <span id="level-counter-display">1/30</span></div>
             
             <div class="stat-box"><span data-i18n="combo">Combo:</span> <span id="combo-display" class="combo-text">1x</span></div>
             <div class="stat-box" id="moves-container"><span data-i18n="moves">Moves:</span> <span id="moves-display">30</span></div>
         </div>
 
-        <div id="game-board"></div>
+        <div id="level-banner" class="hidden" role="status"></div>
+        <div id="game-board" tabindex="0" role="grid" aria-label="Game board"></div>
+        <div id="aria-live" class="visually-hidden" aria-live="polite"></div>
 
         <!-- Pasek boosterow (v1.6): tylko Fabula i Arcade, kazdy raz na gre. -->
         <div id="booster-bar" class="hidden">
@@ -282,14 +306,14 @@
                 onclick="skipEndgameAnimation()">⏩ Przyspiesz</button>
 
         <div class="bottom-controls">
-            <button id="menu-btn" class="btn" style="background-color: #33566e;" data-i18n="menu_btn">⬅ Menu</button>
-            <button class="btn" style="background-color: #3d647d; padding: 10px 15px;" onclick="openSettings()">⚙️</button>
+            <button id="menu-btn" class="btn btn-muted" data-i18n="menu_btn">⬅ Menu</button>
+            <button class="btn btn-muted" style="padding: 10px 15px;" onclick="openSettings()" aria-label="Settings">⚙️</button>
             <button id="restart-btn" class="btn" data-i18n="restart_btn">Restart</button>
         </div>
     </div>
 
     <!-- Game Over Modal -->
-    <div id="game-over-modal" class="modal hidden">
+    <div id="game-over-modal" class="modal hidden" role="dialog" aria-modal="true">
         <div class="modal-content">
             <h2 id="end-title">Game Over!</h2>
             <p id="end-subtitle" data-i18n="final_score">Your Final Score:</p>
@@ -299,7 +323,7 @@
             <p id="new-record-msg" class="hidden" data-i18n="new_record" style="color: #4ade80; font-weight: bold; font-size: 1.5rem; text-transform: uppercase; margin-top: -10px;">New Record! 🎉</p>
             
             <div style="display: flex; gap: 10px; justify-content: center; margin-top: 20px;">
-                <button id="menu-return-btn" class="btn" style="background-color: #33566e;" data-i18n="main_menu">Main Menu</button>
+                <button id="menu-return-btn" class="btn btn-muted" data-i18n="main_menu">Main Menu</button>
                 <button id="play-again-btn" class="btn" data-i18n="play_again">Play Again</button>
                 <button id="next-level-btn" class="btn hidden" style="background-color: #0284c7;" data-i18n="next_level">Next Level ➡</button>
                 <button id="level-map-btn" class="btn hidden" style="background-color: #7e22ce;" data-i18n="map_btn" onclick="openLevelMapFromGameOver()">🗺️ Map</button>

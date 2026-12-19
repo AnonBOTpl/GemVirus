@@ -23,7 +23,8 @@
   - Dopasuj w kształt T lub L ➡️ **Bomba Krzyżowa** (niszczy cały rząd i kolumnę)
   - Dopasuj 5 w linii ➡️ **Błyskawica** (niszczy wszystkie owoce danego koloru)
   - **Łącz Power-Upy!** Zamień dwa specjalne owoce miejscami, aby wywołać reakcję łańcuchową (np. Armagedon niszczący całą planszę).
-- **Proceduralne Audio:** Wszystkie efekty dźwiękowe są generowane w czasie rzeczywistym przez natywne **Web Audio API** przeglądarki.
+- **Grafiki SVG i cząsteczki:** Owoce, power-upy, lód i rdzeń wirusa to ikony wektorowe rysowane kodem; wybuchy, fale uderzeniowe i trzęsienie planszy też są czystym kodem — nadal zero zewnętrznych assetów.
+- **Proceduralne Audio i Muzyka:** Warstwowe efekty dźwiękowe i 16-taktowa pętla muzyczna w trzech nastrojach (spokojna / napięcie przy kończących się ruchach / finał), generowane w czasie rzeczywistym przez **Web Audio API** (osobny przełącznik muzyki).
 - **4 Tryby Gry:**
   - **📖 Tryb Fabularny (Story):** Kampania z **30 poziomami** i rosnącym poziomem trudności.
 - **🗺️ Mapa Poziomów i Gwiazdki:** Wybieraj dowolny odblokowany poziom, zdobywaj 1–3 gwiazdki (za zapas ruchów i nadwyżkę punktów) i poprawiaj rekord każdego poziomu. Suma: ⭐ /90.
@@ -31,13 +32,14 @@
   - **📅 Wyzwanie Dnia:** Jedna unikalna plansza każdego dnia — taka sama dla wszystkich graczy. Rywalizuj w dziennym rankingu!
   - **☕ Tryb Relaks:** Nieskończona rozgrywka, bez limitu ruchów i bez wirusa.
 - **🏆 Globalny Ranking:** Wyniki z Arcade i Wyzwania Dnia zapisywane online. Sprawdź swoje miejsce wśród innych graczy.
-- **🔨 Boostery:** Młotek, Zamiana i +5 ruchów — zdobywane za kamienie milowe gwiazdek, Wyzwanie Dnia i osiągnięcia (bez mikropłatności), każdy raz na grę w Fabule i Arcade. Daily zostaje bez boosterów, żeby ranking był uczciwy.
+- **🔨 Boostery:** Młotek, Zamiana i +5 ruchów — po jednym na każdą rundę w Fabule i Arcade, bez ekwipunku i mikropłatności. Daily zostaje bez boosterów, żeby ranking był uczciwy.
 - **🏅 Osiągnięcia i seria Daily:** 10 odznak do odblokowania (pierwszy rdzeń, 500 rozbitych lodów, combo ×5, 90 gwiazdek, seria Daily 7 dni…), widoczne w panelu statystyk.
 - **📤 Udostępnianie wyniku Daily:** Wyślij znajomym dzisiejszy wynik i serię jednym kliknięciem.
 - **📊 Statystyki Gracza:** Śledź liczbę rozgrywek, rekordy, średni wynik, ukończone poziomy i ulubiony tryb.
 - **🎉 Konfetti:** Świętuj nowe rekordy i ukończone poziomy z efektem konfetti.
 - **📱 Wsparcie PWA:** Zainstaluj GemVirus na telefonie lub komputerze jak prawdziwą aplikację — działa też offline.
-- **🖱️ Przesuwanie lub Klikanie:** Przeciągnij owoc w stronę sąsiada albo użyj klasycznego klik-klik. Działa myszką, palcem i rysikiem.
+- **🖱️ Przesuwanie, Klikanie lub Klawiatura:** Przeciągnij owoc w stronę sąsiada, użyj klik-klik albo graj strzałkami + Enter. Działa myszką, palcem i rysikiem.
+- **❓ Pomoc w Grze:** Panel „Jak grać” wyjaśnia dopasowania, power-upy, lód, rdzeń wirusa, boostery, tryby i gwiazdki (PL/EN).
 - **💾 Zapisywana Kampania:** Postęp w trybie Fabularnym jest zapisywany — zamknij kartę i wróć tam, gdzie skończyłeś. Reset dostępny w menu.
 - **Inteligentny Silnik:** System detekcji "Deadlocka" oraz System Podpowiedzi (wskazuje ruch po 5 sekundach bezczynności).
 - **Ustawienia (Quality of Life):** Lokalizacja EN/PL, ciemny wygląd „mrocznego laboratorium” i jeden responsywny rozmiar planszy, który zawsze mieści się na ekranie (telefon, landscape, komputer), licznik poziomu w trybie Story (np. Poziom 4/30).
@@ -62,6 +64,17 @@ Aby zagrać lokalnie, nie potrzebujesz serwera ani instalacji. Wystarczy przegl�
 3. Gotowe!
 
 ## 📋 Historia Zmian (Changelog)
+
+### v2.0.0 — Wersja Ostateczna
+- **Boostery po jednym na rundę:** Fabuła i Arcade zaczynają każdą rundę z Młotkiem, Zamianą i +5 ruchami. Globalny ekwipunek i nagrody boosterowe zniknęły (osiągnięcia zostają jako odznaki) — lekka ulga na trudniejszych późniejszych poziomach
+- **Izolacja sesji:** restart albo powrót do menu w trakcie animacji nie pozwala już starej partii działać w nowej
+- **Płynniejsza wydajność:** kafelki poruszają się przez `transform` zamiast `top/left`, cząsteczki mają sufit, poświaty są tańsze — ten sam wygląd mrocznego laboratorium, mniej klatkowania
+- **Bezpieczeństwo rankingu:** nieudane pobranie nie może już skasować rankingu, wpisy są sanityzowane i łączone, a panel pokazuje błąd połączenia zamiast pustej listy
+- **Poprawione Daily:** dokładnie jedna próba dziennie, podpowiedź nie zmienia seedowanej planszy, a dzień liczy się w Twojej strefie czasowej
+- **Balans:** cele punktowe ścian trudności (poziomy 13, 15, 17, 19, 20, 27–30) obniżone do uczciwego tempa, rozdział 2 wygładzony; bossowie nadal najtrudniejsi w rozdziałach
+- **Pomoc, klawiatura i dostępność:** instrukcja „Jak grać” w grze (PL/EN), czytelny banner celu poziomu, zmiana nicka, dialogi z Esc i pułapką focusa, pełna gra z klawiatury (strzałki + Enter), komunikaty dla czytników ekranu, lepsze kontrasty i odświeżone menu główne z akcentami per tryb
+- **Małe ekrany i tłumaczenia:** HUD zawija się zamiast przepełniać, Daily pokazuje prawdziwy cel, plansza rośnie bez paska boosterów, język startuje z przeglądarki (PL/EN), a pozostałe teksty są przetłumaczone
+- **Pod maską:** scheduler muzyki z wyprzedzeniem (równiejsze tempo), konfetti respektuje `prefers-reduced-motion`, uszkodzony zapis nie wywraca kampanii, gruby lód dostaje pełne obrażenia od bomby, odświeżone ikony/manifest PWA
 
 ### v1.9.0 — Nowe dźwięki i muzyka w tle
 - **Bogatsze efekty syntezatora, nadal bez zewnętrznych plików:** warstwowe dopasowania i combo rosnące z mnożnikiem, głębokie wybuchy bomby i krzyża, trzeszcząca błyskawica, pękający i rozbijany lód, trafienia, alarm i zniszczenie rdzenia wirusa, szerzenie się wirusa, boostery, młotek, +5 ruchów, konwersja ruchów na bomby, tasowanie, gwiazdki oraz jingle wygranej i przegranej. Kompresor i odrobina pogłosu pilnują, żeby nakładające się kaskady nie zamieniły się w kakofonię
@@ -134,6 +147,10 @@ Aby zagrać lokalnie, nie potrzebujesz serwera ani instalacji. Wystarczy przegl�
 ### v1.0.0
 - Pierwsze wydanie
 
-## 📜 Autor
+## 🔒 Prywatność
 
-Stworzone przez **AnonBOTpl**. Zachęcam do modyfikowania i uczenia się z kodu!
+Postęp, ustawienia, statystyki i nick są zapisywane lokalnie w Twojej przeglądarce (`localStorage`). Z urządzenia wychodzą tylko wyniki rankingu: po ukończeniu gry Arcade lub Daily Twój **nick, wynik, tryb i data** są wysyłane do bina JSONBin, żeby inni gracze widzieli ranking. Bez kont, śledzenia i reklam.
+
+## 📜 Licencja i Autor
+
+Stworzone przez **AnonBOTpl**. Udostępnione na licencji [MIT](LICENSE) — zachęcam do modyfikowania i uczenia się z kodu!

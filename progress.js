@@ -24,11 +24,36 @@ function calculateStars(level, finalScore, movesRemaining) {
     return 1;
 }
 
+// Normalizacja zapisu postępu (v2.0 etap 1): gwiazdki zawsze liczbą 0-3,
+// rekordy liczbami >= 0, tylko poziomy 1-30. Uszkodzone dane (np. gwiazdki
+// jako tekst) nie wywracają mapy, sumy gwiazdek ani showGameOver.
+function normalizeLevelProgress(raw) {
+    const progress = {};
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return progress;
+    Object.keys(raw).forEach(key => {
+        const id = Math.floor(Number(key));
+        if (!Number.isFinite(id) || id < 1 || id > 30) return;
+        const rec = raw[key];
+        if (!rec || typeof rec !== 'object' || Array.isArray(rec)) return;
+        const num = (v, max) => {
+            const n = Number(v);
+            return Number.isFinite(n) ? Math.min(max, Math.max(0, Math.floor(n))) : 0;
+        };
+        progress[id] = {
+            stars: num(rec.stars, 3),
+            bestScore: num(rec.bestScore, 100000000),
+            bestMovesLeft: num(rec.bestMovesLeft, 1000),
+            completed: !!rec.completed
+        };
+        if (rec.migrated) progress[id].migrated = true;
+    });
+    return progress;
+}
+
 function loadLevelProgress() {
     try {
         const raw = localStorage.getItem(LEVEL_PROGRESS_KEY);
-        const parsed = raw ? JSON.parse(raw) : {};
-        return parsed && typeof parsed === 'object' ? parsed : {};
+        return normalizeLevelProgress(raw ? JSON.parse(raw) : {});
     } catch (e) {
         return {};
     }
@@ -45,7 +70,7 @@ function saveLevelProgress(progress) {
 // żeby mapa nie wyglądała na pustą; rekord można poprawić powtarzając poziom.
 function migrateLevelProgress(progress) {
     let changed = false;
-    const unlocked = typeof unlockedLevel === 'number' ? unlockedLevel : 1;
+    const unlocked = Math.min(30, Math.max(1, Math.floor(Number(unlockedLevel)) || 1));
     for (let id = 1; id < unlocked; id++) {
         if (!progress[id]) {
             progress[id] = { stars: 1, bestScore: 0, bestMovesLeft: 0, completed: true, migrated: true };
@@ -86,7 +111,8 @@ function getLevelRecord(levelId) {
 
 function getTotalStars() {
     const progress = getLevelProgress();
-    return Object.values(progress).reduce((sum, rec) => sum + (rec.stars || 0), 0);
+    return Object.values(progress).reduce(
+        (sum, rec) => sum + Math.min(3, Math.max(0, Math.floor(Number(rec.stars)) || 0)), 0);
 }
 
 // Zapisuje wynik ukończonego poziomu. Zwraca { stars, isNewBest, record },
@@ -95,12 +121,14 @@ function recordLevelResult(level, finalScore, movesRemaining) {
     const stars = calculateStars(level, finalScore, movesRemaining);
     const progress = getLevelProgress();
     const prev = progress[level.id] || { stars: 0, bestScore: 0, bestMovesLeft: 0, completed: false };
-    const isNewBest = finalScore > (prev.bestScore || 0);
+    const isNewBest = (Math.floor(Number(finalScore)) || 0) > (prev.bestScore || 0);
 
+    const safeScore = Math.max(0, Math.floor(Number(finalScore)) || 0);
     const record = {
-        stars: Math.max(prev.stars || 0, stars),
-        bestScore: Math.max(prev.bestScore || 0, finalScore),
-        bestMovesLeft: Math.max(prev.bestMovesLeft || 0, Math.max(0, movesRemaining || 0)),
+        stars: Math.min(3, Math.max(prev.stars || 0, stars)),
+        bestScore: Math.max(prev.bestScore || 0, safeScore),
+        bestMovesLeft: Math.max(prev.bestMovesLeft || 0,
+            Math.max(0, Math.floor(Number(movesRemaining)) || 0)),
         completed: true
     };
     progress[level.id] = record;

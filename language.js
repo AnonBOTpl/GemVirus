@@ -57,6 +57,7 @@ const TRANSLATIONS = {
         loading: "⏳ Loading...",
         no_scores: "No scores yet!",
         no_scores_daily: "No scores yet today. Be the first!",
+        leaderboard_error: "⚠️ Could not load scores. Check your connection and try again.",
         daily_done: "✅ Done! Your score:",
         stat_games: "Games Played",
         stat_best_arcade: "Best Arcade",
@@ -82,12 +83,11 @@ const TRANSLATIONS = {
         core_destroyed: "CORE DESTROYED!",
         boosters_label: "Boosters",
         booster_hammer: "Hammer",
-        booster_hammer_desc: "Destroy one tile or hit ice/Core for 1 damage. No move used.",
+        booster_hammer_desc: "Destroy one tile or hit ice/Core for 1 damage. Once per round, no move used.",
         booster_swap: "Swap",
-        booster_swap_desc: "Swap any two fruits, even without a match. No move used.",
+        booster_swap_desc: "Swap any two fruits, even without a match. Once per round, no move used.",
         booster_moves: "+5 Moves",
-        booster_moves_desc: "Add 5 moves right away.",
-        booster_gained: "Booster earned",
+        booster_moves_desc: "Add 5 moves right away. Once per round.",
         achievements_title: "🏅 Achievements",
         achievement_unlocked: "Achievement unlocked",
         daily_streak: "Daily streak",
@@ -114,7 +114,27 @@ const TRANSLATIONS = {
         ach_daily_streak3_name: "On a Roll",
         ach_daily_streak3_desc: "Play Daily 3 days in a row",
         ach_daily_streak7_name: "Weekly Ritual",
-        ach_daily_streak7_desc: "Play Daily 7 days in a row"
+        ach_daily_streak7_desc: "Play Daily 7 days in a row",
+        help_btn: "❓ How to Play",
+        help_title: "❓ How to Play",
+        nick_hint: "Used for the leaderboard. Max 20 characters.",
+        nick_placeholder: "Your nick...",
+        nick_confirm: "✅ Confirm",
+        nick_cancel: "Cancel",
+        change_nick: "👤 Change nick",
+        leaderboard_title: "🏆 Arcade Leaderboard",
+        stats_title: "📊 My Stats",
+        created_by: "Created by",
+        github_repo: "GitHub Repository",
+        settings_gear: "Settings",
+        board_label: "Game board. Arrow keys move the cursor, Enter selects or swaps.",
+        level_goal: "Goal",
+        announce_score: "Score",
+        announce_moves: "Moves left",
+        fav_arcade: "⏱️ Arcade",
+        fav_story: "📖 Story",
+        fav_relax: "☕ Relax",
+        fav_daily: "📅 Daily",
     },
     pl: {
         title_main: "GEM",
@@ -171,6 +191,7 @@ const TRANSLATIONS = {
         loading: "⏳ Ładowanie...",
         no_scores: "Brak wyników!",
         no_scores_daily: "Brak wyników na dziś. Bądź pierwszy!",
+        leaderboard_error: "⚠️ Nie udało się pobrać wyników. Sprawdź połączenie i spróbuj ponownie.",
         daily_done: "✅ Ukończone! Twój wynik:",
         stat_games: "Rozegrane Gry",
         stat_best_arcade: "Rekord Arcade",
@@ -196,12 +217,11 @@ const TRANSLATIONS = {
         core_destroyed: "RDZEŃ ZNISZCZONY!",
         boosters_label: "Boostery",
         booster_hammer: "Młotek",
-        booster_hammer_desc: "Niszczy jeden kafelek albo zadaje lodowi/rdzeniowi 1 obrażenie. Bez zużycia ruchu.",
+        booster_hammer_desc: "Niszczy jeden kafelek albo zadaje lodowi/rdzeniowi 1 obrażenie. Raz na rundę, bez zużycia ruchu.",
         booster_swap: "Zamiana",
-        booster_swap_desc: "Zamienia dowolne dwa owoce, nawet bez dopasowania. Bez zużycia ruchu.",
+        booster_swap_desc: "Zamienia dowolne dwa owoce, nawet bez dopasowania. Raz na rundę, bez zużycia ruchu.",
         booster_moves: "+5 ruchów",
-        booster_moves_desc: "Dokłada 5 ruchów od razu.",
-        booster_gained: "Zdobyto booster",
+        booster_moves_desc: "Dokłada 5 ruchów od razu. Raz na rundę.",
         achievements_title: "🏅 Osiągnięcia",
         achievement_unlocked: "Odblokowano osiągnięcie",
         daily_streak: "Seria Daily",
@@ -228,18 +248,78 @@ const TRANSLATIONS = {
         ach_daily_streak3_name: "Dobra passa",
         ach_daily_streak3_desc: "Zagraj Daily 3 dni z rzędu",
         ach_daily_streak7_name: "Tygodniowy rytuał",
-        ach_daily_streak7_desc: "Zagraj Daily 7 dni z rzędu"
+        ach_daily_streak7_desc: "Zagraj Daily 7 dni z rzędu",
+        help_btn: "❓ Jak grać",
+        help_title: "❓ Jak grać",
+        nick_hint: "Używany w rankingu. Maks. 20 znaków.",
+        nick_placeholder: "Twój nick...",
+        nick_confirm: "✅ Potwierdź",
+        nick_cancel: "Anuluj",
+        change_nick: "👤 Zmień nick",
+        leaderboard_title: "🏆 Ranking Arcade",
+        stats_title: "📊 Moje Statystyki",
+        created_by: "Autor:",
+        github_repo: "Repozytorium GitHub",
+        settings_gear: "Ustawienia",
+        board_label: "Plansza gry. Strzałki przesuwają kursor, Enter wybiera lub zamienia.",
+        level_goal: "Cel",
+        announce_score: "Wynik",
+        announce_moves: "Pozostałe ruchy",
+        fav_arcade: "⏱️ Arcade",
+        fav_story: "📖 Fabuła",
+        fav_relax: "☕ Relaks",
+        fav_daily: "📅 Daily",
     }
+};
+
+// Tresc pomocy w grze (v2.0 etap 2). Ikony to symbole SVG z index.html.
+const HELP_CONTENT = {
+    en: [
+        { icon: 'icon-apple', title: 'Match 3 or more',
+          body: 'Swap neighbouring fruits (click-click, swipe, or arrow keys + Enter) to line up at least 3 of a kind. Matches clear, fruits fall, and cascades build your combo multiplier.' },
+        { icon: 'icon-bomb', title: 'Power-ups',
+          body: 'Match 4 to create a Bomb (clears 3x3), an L/T shape for a Cross (whole row + column), and 5 in a line for Lightning (clears every fruit of one colour). Swap two power-ups together for an even bigger blast. Leftover power-ups detonate at the end of the level, and spare moves turn into bombs.' },
+        { icon: 'icon-ice', title: 'Virus ice',
+          body: 'The virus spreads ice over the board. Break ice by matching next to it or hitting it with a power-up. Thick ice (darker, thicker frame) takes 2 hits — a Bomb or Lightning breaks it at once.' },
+        { icon: 'icon-core', title: 'Virus Core',
+          body: 'In Chapter 3 the Core infects a neighbouring tile every few moves — the counter shows when. Hit it twice (matches next to it or power-ups) to destroy it. Destroy every Core and reach the score goal to finish the level.' },
+        { icon: 'icon-bolt', title: 'Boosters',
+          body: 'In Story and Arcade you get one of each booster every round: Hammer (destroy one tile or damage ice/Core), Swap (swap any two fruits) and +5 Moves. They do not use up a move.' },
+        { icon: 'icon-gem', title: 'Modes and stars',
+          body: 'Story: 30 levels in 3 chapters. Arcade: 30 moves, chase the high score. Daily: one seeded board per day, one attempt. Relax: endless, no pressure. Finish a level for 1 star, keep 25% of your moves (or 150% of the goal) for 2, and 40% of moves for 3.' }
+    ],
+    pl: [
+        { icon: 'icon-apple', title: 'Dopasuj 3 lub więcej',
+          body: 'Zamieniaj sąsiednie owoce (klik-klik, przesunięcie palcem albo strzałki + Enter), aby ustawić co najmniej 3 takie same w linii. Dopasowania znikają, owoce spadają, a kaskady podbijają mnożnik combo.' },
+        { icon: 'icon-bomb', title: 'Power-upy',
+          body: 'Dopasowanie 4 tworzy Bombę (niszczy 3x3), kształt L/T daje Krzyż (cały wiersz + kolumna), a 5 w linii to Błyskawica (niszczy wszystkie owoce jednego koloru). Zamiana dwóch power-upów ze sobą daje jeszcze większy wybuch. Pozostałe power-upy detonują na końcu poziomu, a zapasowe ruchy zamieniają się w bomby.' },
+        { icon: 'icon-ice', title: 'Lód wirusa',
+          body: 'Wirus zarasta planszę lodem. Rozbijaj lód dopasowaniami obok niego albo power-upami. Gruby lód (ciemniejszy, grubsza ramka) wymaga 2 trafień — Bomba lub Błyskawica niszczy go od razu.' },
+        { icon: 'icon-core', title: 'Rdzeń wirusa',
+          body: 'W rozdziale 3 Rdzeń co kilka ruchów zaraża sąsiednie pole — licznik pokazuje, kiedy. Traf go dwa razy (dopasowania obok albo power-upy), aby go zniszczyć. Zniszcz wszystkie rdzenie i osiągnij cel punktowy, aby ukończyć poziom.' },
+        { icon: 'icon-bolt', title: 'Boostery',
+          body: 'W Fabule i Arcade co rundę dostajesz po jednym boosterze: Młotek (niszczy kafelek albo zadaje obrażenie lodowi/rdzeniowi), Zamiana (dowolne dwa owoce) i +5 ruchów. Nie zużywają ruchu.' },
+        { icon: 'icon-gem', title: 'Tryby i gwiazdki',
+          body: 'Fabuła: 30 poziomów w 3 rozdziałach. Arcade: 30 ruchów i walka o rekord. Daily: jedna plansza dziennie, jedna próba. Relaks: bez końca i bez presji. Ukończenie poziomu to 1 gwiazdka, 25% ruchów w zapasie (albo 150% celu) to 2, a 40% zapasu to 3.' }
+    ]
 };
 
 // Funkcja zwracająca przetłumaczony tekst
 function t(key) {
-    if(!settings || !settings.lang) return TRANSLATIONS['en'][key] || key;
-    return TRANSLATIONS[settings.lang][key] || key;
+    // Fallback: jezyk gracza -> angielski -> sam klucz (v2.0 etap 2).
+    const lang = (typeof settings !== 'undefined' && settings && settings.lang) || 'en';
+    const dict = TRANSLATIONS[lang] || TRANSLATIONS.en;
+    if (dict[key] !== undefined) return dict[key];
+    if (TRANSLATIONS.en[key] !== undefined) return TRANSLATIONS.en[key];
+    return key;
 }
 
 // Aktualizuje wszystkie elementy z atrybutem data-i18n
 function updateTranslations() {
+    if (document.documentElement) {
+        document.documentElement.lang =
+            (typeof settings !== 'undefined' && settings.lang === 'pl') ? 'pl' : 'en';
+    }
     document.querySelectorAll('[data-i18n]').forEach(el => {
         const key = el.getAttribute('data-i18n');
         if (key === 'title') {
@@ -270,4 +350,11 @@ function updateTranslations() {
         showStatsModal();
     }
     if (typeof renderBoosterBar === 'function') renderBoosterBar();
+    const nickInput = document.getElementById('nick-input');
+    if (nickInput) nickInput.placeholder = t('nick_placeholder');
+    const helpModal = document.getElementById('help-modal');
+    if (helpModal && !helpModal.classList.contains('hidden')
+        && typeof renderHelp === 'function') renderHelp();
+    const boardEl = document.getElementById('game-board');
+    if (boardEl && boardEl.setAttribute) boardEl.setAttribute('aria-label', t('board_label'));
 }

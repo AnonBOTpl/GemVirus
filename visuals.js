@@ -8,7 +8,7 @@ function createFloatingText(r, c, text, colorClass = '') {
     floatEl.style.top = `${(r * 12.5) + 6.25}%`; 
     floatEl.style.left = `${(c * 12.5) + 6.25}%`;
     boardElement.appendChild(floatEl);
-    setTimeout(() => floatEl.remove(), 1200);
+    gameSetTimeout(() => floatEl.remove(), 1200);
 }
 
 function getBase(gemStr) { return gemStr ? gemStr.split('-')[0] : null; }
@@ -59,6 +59,7 @@ function applyGemVisuals(tileDom, r, c) {
     const core = coreBoard[r] ? coreBoard[r][c] : null;
 
     tileDom.className = 'tile';
+    if (tileDom.setAttribute) tileDom.setAttribute('role', 'gridcell');
 
     // Rdzen wirusa (v1.5): pulsujacy kafelek z licznikiem do zarazenia.
     // Klejnot pod nim jest ukryty i nie bierze udzialu w grze.
@@ -135,10 +136,13 @@ function spawnParticles(r, c, colors, count, opts = {}) {
     if (!boardElement || !boardElement.appendChild) return 0;
     const speed = (typeof animSpeed !== 'undefined' && animSpeed > 1) ? animSpeed : 1;
     let n = Math.max(1, Math.round(count / speed));
-    n = Math.min(n, Math.max(0, 140 - particleBudget));
+    n = Math.min(n, Math.max(0, 72 - particleBudget)); // sufit 72 (v2.0)
     const spread = opts.spread || 0.55;      // zasieg w jednostkach kafelka
     const size = opts.size || 0.11;          // rozmiar w jednostkach kafelka
     const duration = (opts.duration || 520) / speed;
+    // Rozmiar kafelka liczony RAZ przed petla — clientWidth w petli po
+    // appendChild wymuszal reflow przy kazdej czasteczce (klatkowanie).
+    const tilePx = (boardElement.clientWidth || 512) / 8;
     let spawned = 0;
     for (let i = 0; i < n; i++) {
         const el = document.createElement('div');
@@ -152,21 +156,25 @@ function spawnParticles(r, c, colors, count, opts = {}) {
         particleBudget++;
         spawned++;
         const angle = Math.random() * Math.PI * 2;
-        // Zasieg w pikselach proporcjonalny do kafelka (plansza/8).
-        const tilePx = (boardElement.clientWidth || 512) / 8;
         const dist = (0.25 + Math.random() * spread) * tilePx;
         const dx = Math.cos(angle) * dist;
         const dy = Math.sin(angle) * dist - tilePx * 0.35;
-        const done = () => { particleBudget--; el.remove && el.remove(); };
+        let doneCalled = false;
+        const done = () => {
+            if (doneCalled) return;
+            doneCalled = true;
+            particleBudget = Math.max(0, particleBudget - 1);
+            el.remove && el.remove();
+        };
         if (typeof el.animate === 'function') {
             const anim = el.animate([
                 { transform: 'translate(-50%, -50%) scale(1) rotate(0deg)', opacity: 1 },
                 { transform: `translate(calc(-50% + ${dx.toFixed(1)}px), calc(-50% + ${(dy + tilePx * 0.55).toFixed(1)}px)) scale(0.25) rotate(${(Math.random() * 260 - 130).toFixed(0)}deg)`, opacity: 0 }
             ], { duration: duration * (0.7 + Math.random() * 0.6), easing: 'cubic-bezier(0.17, 0.67, 0.35, 1)' });
             if (anim) { anim.onfinish = done; anim.oncancel = done; }
-            else setTimeout(done, duration);
+            else gameSetTimeout(done, duration);
         } else {
-            setTimeout(done, duration);
+            gameSetTimeout(done, duration);
         }
     }
     return spawned;
@@ -174,6 +182,8 @@ function spawnParticles(r, c, colors, count, opts = {}) {
 
 function spawnShockwave(r, c, color) {
     if (prefersReducedMotion()) return;
+    if (particleBudget >= 72) return;
+    particleBudget++;
     const boardElement = document.getElementById('game-board');
     if (!boardElement || !boardElement.appendChild) return;
     const speed = (typeof animSpeed !== 'undefined' && animSpeed > 1) ? animSpeed : 1;
@@ -183,15 +193,21 @@ function spawnShockwave(r, c, color) {
     el.style.top = `${(r * 12.5) + 6.25}%`;
     if (color) el.style.borderColor = color;
     boardElement.appendChild(el);
-    const done = () => { el.remove && el.remove(); };
+    let doneCalled = false;
+    const done = () => {
+        if (doneCalled) return;
+        doneCalled = true;
+        particleBudget = Math.max(0, particleBudget - 1);
+        el.remove && el.remove();
+    };
     if (typeof el.animate === 'function') {
         const anim = el.animate([
             { transform: 'translate(-50%, -50%) scale(0.25)', opacity: 0.9 },
             { transform: 'translate(-50%, -50%) scale(2.6)', opacity: 0 }
         ], { duration: 420 / speed, easing: 'ease-out' });
         if (anim) { anim.onfinish = done; anim.oncancel = done; }
-        else setTimeout(done, 420 / speed);
-    } else setTimeout(done, 420 / speed);
+        else gameSetTimeout(done, 420 / speed);
+    } else gameSetTimeout(done, 420 / speed);
 }
 
 function shakeBoard() {
@@ -201,7 +217,7 @@ function shakeBoard() {
     boardElement.classList.remove('board-shake');
     void boardElement.offsetWidth; // restart animacji
     boardElement.classList.add('board-shake');
-    setTimeout(() => boardElement.classList.remove('board-shake'), 320);
+    gameSetTimeout(() => boardElement.classList.remove('board-shake'), 320);
 }
 
 // Efekty zniszczenia kaskady: czasteczki w kolorze owocu, wiekszy wybuch
@@ -252,7 +268,8 @@ function spawnObstacleEffects(r, c, kind, destroyed) {
 
 function createDOMBoard() {
     const boardElement = document.getElementById('game-board');
-    boardElement.innerHTML = ''; 
+    boardElement.innerHTML = '';
+    particleBudget = 0; // reset budzetu: restart w trakcie wybuchu nie kurczy go
     domBoard = [];
 
     for (let r = 0; r < BOARD_SIZE; r++) {
@@ -267,14 +284,25 @@ function createDOMBoard() {
         }
         domBoard.push(domRow);
     }
+    if (typeof renderKbCursor === 'function') renderKbCursor();
 }
 
+// Pozycjonowanie transformem (v2.0 etap 1): top/left wymuszaly layout+paint
+// co klatke przy spadaniu. Kafelek ma szerokosc plansza/8 - 5px i margin
+// 2.5px, wiec krok o jedno pole to translate o (100% + 5px) wlasnej
+// szerokosci. --tx/--ty pozwalaja animacjom (shake, spawn-pop...) zachowac
+// pozycje zamiast skakac do lewego gornego rogu.
 function updateTilePosition(tileDom, row, col) {
     if (!tileDom) return;
     tileDom.dataset.row = row;
     tileDom.dataset.col = col;
-    tileDom.style.top = `${row * 12.5}%`;
-    tileDom.style.left = `${col * 12.5}%`;
+    const tx = `calc(${col} * (100% + 5px))`;
+    const ty = `calc(${row} * (100% + 5px))`;
+    if (tileDom.style.setProperty) {
+        tileDom.style.setProperty('--tx', tx);
+        tileDom.style.setProperty('--ty', ty);
+    }
+    tileDom.style.transform = `translate(${tx}, ${ty})`;
 }
 
 function updateScoreUI(currentCombo) {
@@ -296,7 +324,7 @@ function updateScoreUI(currentCombo) {
         else movesElement.classList.remove('low-moves');
     }
     
-    if (gameMode === 'story' && currentLevelData) {
+    if ((gameMode === 'story' || gameMode === 'daily') && currentLevelData) {
         let goalText = "";
         
         if (currentLevelData.targetScore > 0) {
@@ -363,7 +391,7 @@ function showGameOver(isVictory = false) {
         title.style.color = "#e74c3c";
         if (score > bestScore) {
             bestScore = score;
-            localStorage.setItem('match3_bestScore', bestScore);
+            try { localStorage.setItem('match3_bestScore', bestScore); } catch (e) {}
             document.getElementById('best-display').innerText = bestScore;
             recordMsg.classList.remove('hidden');
             launchConfetti();
@@ -383,7 +411,7 @@ function showGameOver(isVictory = false) {
 
             // v1.4: gwiazdki za tę próbę + rekord poziomu (tylko w górę).
             const result = recordLevelResult(currentLevelData, score, movesForRecord);
-            if (result.stars > 0) setTimeout(() => playSound('star'), 650);
+            if (result.stars > 0) gameSetTimeout(() => playSound('star'), 650);
             if (starsDisplay) {
                 starsDisplay.innerText = starsText(result.stars);
                 starsDisplay.classList.remove('hidden');
@@ -402,8 +430,7 @@ function showGameOver(isVictory = false) {
                 saveCampaignProgress();
             }
             if (typeof updateCampaignUI === 'function') updateCampaignUI();
-            // v1.6: kamienie milowe gwiazdek i osiągnięcia po wygranej.
-            if (typeof claimStarMilestones === 'function') claimStarMilestones();
+            // Osiągnięcia po wygranej (odznaki, bez nagród boosterowych).
             if (typeof checkAchievements === 'function') checkAchievements();
 
             if (currentLevelData.id < STORY_LEVELS.length) {
@@ -435,10 +462,15 @@ function showGameOver(isVictory = false) {
         submitScore(getNick(), score, 'daily');
     }
 
-    modal.classList.remove('hidden');
+    if (typeof announce === 'function') {
+        announce(`${title.innerText} ${t('announce_score')}: ${score}`);
+    }
+    if (typeof openModal === 'function') openModal('game-over-modal');
+    else modal.classList.remove('hidden');
 }
 // ── CONFETTI ──────────────────────────────────────────────────────
 function launchConfetti() {
+    if (prefersReducedMotion()) return; // v2.0 etap 2
     const canvas = document.getElementById('confetti-canvas');
     if (!canvas) return;
     const ctx = canvas.getContext('2d');

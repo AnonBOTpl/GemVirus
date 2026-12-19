@@ -1,9 +1,10 @@
-// boosters.js — boostery, osiągnięcia, seria Daily i udostępnianie (v1.6)
+// boosters.js — boostery, osiągnięcia, seria Daily i udostępnianie
 //
-// Boostery są zaworem bezpieczeństwa po trudniejszym rozdziale 3, więc
-// ekonomia jest celowo skromna: pakiet startowy, kamienie milowe gwiazdek,
-// jedno Daily dziennie i kilka osiągnięć. Każdy booster działa raz na grę,
-// a w Daily i Relax pasek jest niedostępny (ranking Daily ma być uczciwy).
+// v2.0 etap 1: bez ekwipunku. W Story i Arcade każda runda zaczyna z jednym
+// młotkiem, jedną zamianą i jednym +5 ruchów; użycie zużywa booster tylko
+// na tę rundę (ulga na trudne późniejsze poziomy). Osiągnięcia zostają jako
+// odznaki bez nagród boosterowych. W Daily i Relax pasek jest niedostępny
+// (ranking Daily ma być uczciwy).
 
 const BOOSTER_TYPES = ['hammer', 'swap', 'moves'];
 const BOOSTER_ICONS = { hammer: '🔨', swap: '🔄', moves: '⏩' };
@@ -16,41 +17,6 @@ let boostersUsedThisGame = { hammer: false, swap: false, moves: false };
 let boosterMetaEnsuring = false;
 
 // ── Stan trwały ─────────────────────────────────────────────────────
-
-function defaultBoosterState() {
-    return {
-        inventory: { hammer: 1, swap: 1, moves: 1 },
-        starterGranted: true,
-        starMilestonesClaimed: [],
-        dailyRewardDate: null,
-        dailyRewardCount: 0
-    };
-}
-
-function loadBoosterStateRaw() {
-    try {
-        const raw = localStorage.getItem(BOOSTER_STATE_KEY);
-        const parsed = raw ? JSON.parse(raw) : null;
-        return parsed && typeof parsed === 'object' ? parsed : null;
-    } catch (e) { return null; }
-}
-
-function saveBoosterState(state) {
-    try { localStorage.setItem(BOOSTER_STATE_KEY, JSON.stringify(state)); }
-    catch (e) { /* tryb prywatny — gra działa dalej bez zapisu */ }
-}
-
-function normalizeBoosterState(state) {
-    const base = defaultBoosterState();
-    if (!state.inventory || typeof state.inventory !== 'object') state.inventory = base.inventory;
-    BOOSTER_TYPES.forEach(type => {
-        const n = parseInt(state.inventory[type]);
-        state.inventory[type] = Number.isFinite(n) && n > 0 ? n : 0;
-    });
-    if (!Array.isArray(state.starMilestonesClaimed)) state.starMilestonesClaimed = [];
-    if (typeof state.dailyRewardCount !== 'number') state.dailyRewardCount = 0;
-    return state;
-}
 
 function defaultAchievementState() {
     return {
@@ -81,36 +47,35 @@ function normalizeAchievementState(state) {
         const n = parseInt(state.counters[key]);
         state.counters[key] = Number.isFinite(n) && n > 0 ? n : 0;
     });
-    if (!state.dailyStreak || typeof state.dailyStreak !== 'object') {
+    if (!state.dailyStreak || typeof state.dailyStreak !== 'object'
+        || Array.isArray(state.dailyStreak)) {
         state.dailyStreak = base.dailyStreak;
     }
+    ['streak', 'bestStreak'].forEach(key => {
+        const n = Number(state.dailyStreak[key]);
+        state.dailyStreak[key] = Number.isFinite(n)
+            ? Math.min(10000, Math.max(0, Math.floor(n))) : 0;
+    });
+    if (typeof state.dailyStreak.lastDate !== 'string'
+        || !/^\d{4}-\d{2}-\d{2}$/.test(state.dailyStreak.lastDate)) {
+        state.dailyStreak.lastDate = null;
+    }
+    if (Array.isArray(state.unlocked)) state.unlocked = {};
     return state;
 }
 
-// Pierwsze uruchomienie v1.6 (nowy i obecny gracz): pakiet startowy,
-// wsteczne kamienie milowe gwiazdek i migracyjne osiągnięcia. Wszystko
-// po cichu, bez toastów — gracz zobaczy boostery i odznaki w UI, a nagrody
-// przyznajemy dokładnie raz, bo zapisujemy je od razu w stanie.
+// Migracja v2.0: stary ekwipunek boosterów (gemvirus_boosters_v1) jest
+// usuwany bez wpływu na postęp, gwiazdki i osiągnięcia. Osiągnięcia
+// migrują jak dotychczas (seria Daily z v1.5), po cichu i dokładnie raz.
 function ensureBoosterMeta() {
     if (boosterMetaEnsuring) return;
     boosterMetaEnsuring = true;
     try {
-        let boosters = loadBoosterStateRaw();
-        const boostersFresh = !boosters;
-        if (boostersFresh) {
-            boosters = defaultBoosterState();
-            saveBoosterState(boosters);
-        } else {
-            boosters = normalizeBoosterState(boosters);
-            saveBoosterState(boosters);
-        }
-
+        try { localStorage.removeItem(BOOSTER_STATE_KEY); } catch (e) { /* prywatny */ }
         let achievements = loadAchievementStateRaw();
         const achievementsFresh = !achievements;
         if (achievementsFresh) {
             achievements = defaultAchievementState();
-            // Migracja serii Daily: dzisiejsze Daily już zagrane w v1.5
-            // liczy się jako dzień 1 serii.
             if (typeof hasDailyBeenPlayed === 'function' && hasDailyBeenPlayed()) {
                 achievements.dailyStreak = {
                     lastDate: getDailyDateKey(), streak: 1, bestStreak: 1
@@ -121,17 +86,10 @@ function ensureBoosterMeta() {
             achievements = normalizeAchievementState(achievements);
             saveAchievementState(achievements);
         }
-
-        if (boostersFresh) claimStarMilestones({ silent: true });
         if (achievementsFresh) checkAchievements({ silent: true });
     } finally {
         boosterMetaEnsuring = false;
     }
-}
-
-function getBoosterState() {
-    ensureBoosterMeta();
-    return normalizeBoosterState(loadBoosterStateRaw() || defaultBoosterState());
 }
 
 function getAchievementState() {
@@ -157,73 +115,18 @@ function boosterName(type) {
     return t('booster_' + type);
 }
 
-function grantBooster(type, options = {}) {
-    if (!BOOSTER_TYPES.includes(type)) return null;
-    const state = getBoosterState();
-    state.inventory[type] = (state.inventory[type] || 0) + 1;
-    saveBoosterState(state);
-    if (!options.silent) {
-        showToast(`${BOOSTER_ICONS[type]} ${t('booster_gained')}: ${boosterName(type)}`);
-        playSound('match', 2);
-    }
-    renderBoosterBar();
-    return type;
-}
-
-// Kamienie milowe co 10 gwiazdek, każdy raz, nagroda rotacyjnie
-// młotek -> zamiana -> +5 ruchów. Działa wstecznie dla obecnych graczy.
-function claimStarMilestones(options = {}) {
-    const totalStars = typeof getTotalStars === 'function' ? getTotalStars() : 0;
-    const state = getBoosterState();
-    const granted = [];
-    for (let milestone = 10; milestone <= 90; milestone += 10) {
-        if (totalStars < milestone) break;
-        if (state.starMilestonesClaimed.includes(milestone)) continue;
-        state.starMilestonesClaimed.push(milestone);
-        const type = BOOSTER_TYPES[(milestone / 10 - 1) % BOOSTER_TYPES.length];
-        state.inventory[type] = (state.inventory[type] || 0) + 1;
-        granted.push({ milestone, type });
-    }
-    if (granted.length > 0) {
-        saveBoosterState(state);
-        if (!options.silent) {
-            granted.forEach(({ milestone, type }) => {
-                showToast(`⭐ ${milestone} — ${BOOSTER_ICONS[type]} ${t('booster_gained')}: ${boosterName(type)}`);
-            });
-            playSound('match', 2);
-        }
-        renderBoosterBar();
-    }
-    return granted;
-}
-
-// Nagroda za pierwsze ukończenie Daily danego dnia, rotacyjnie.
-function grantDailyBoosterReward(dateKey) {
-    const key = dateKey || getDailyDateKey();
-    const state = getBoosterState();
-    if (state.dailyRewardDate === key) return null;
-    const type = BOOSTER_TYPES[state.dailyRewardCount % BOOSTER_TYPES.length];
-    state.dailyRewardDate = key;
-    state.dailyRewardCount++;
-    state.inventory[type] = (state.inventory[type] || 0) + 1;
-    saveBoosterState(state);
-    showToast(`${BOOSTER_ICONS[type]} ${t('booster_gained')}: ${boosterName(type)}`);
-    renderBoosterBar();
-    return type;
-}
-
 // ── Osiągnięcia ─────────────────────────────────────────────────────
 
 const ACHIEVEMENTS = [
     { id: 'first_core', icon: '🦠' },
-    { id: 'ice100', icon: '🧊', reward: 'hammer' },
+    { id: 'ice100', icon: '🧊' },
     { id: 'ice500', icon: '❄️' },
-    { id: 'combo5', icon: '🔥', reward: 'swap' },
+    { id: 'combo5', icon: '🔥' },
     { id: 'stars30', icon: '⭐' },
     { id: 'stars90', icon: '🌟' },
     { id: 'chapter3', icon: '🏆' },
     { id: 'daily_first', icon: '📅' },
-    { id: 'daily_streak3', icon: '📆', reward: 'moves' },
+    { id: 'daily_streak3', icon: '📆' },
     { id: 'daily_streak7', icon: '🗓️' }
 ];
 
@@ -258,8 +161,8 @@ function isAchievementMet(id, ctx) {
     }
 }
 
-// Odblokowuje spełnione osiągnięcia (każde raz). Nagroda-booster leci
-// razem z odblokowaniem, więc też dokładnie raz.
+// Odblokowuje spełnione osiągnięcia (każde raz) — od v2.0 tylko odznaki,
+// bez nagród boosterowych.
 function checkAchievements(options = {}) {
     const state = getAchievementState();
     const ctx = achievementContext(state);
@@ -277,7 +180,6 @@ function checkAchievements(options = {}) {
             showToast(`${def.icon} ${t('achievement_unlocked')}: ${t('ach_' + def.id + '_name')}`);
             playSound('match', 3);
         }
-        if (def.reward) grantBooster(def.reward, { silent: !!options.silent });
     });
     return newly;
 }
@@ -341,12 +243,12 @@ function getDailyStreak() {
     return 0;
 }
 
-// Jedno miejsce na konsekwencje ukończenia Daily: seria, nagroda-booster
-// i osiągnięcia. Zwraca długość serii po aktualizacji.
+// Jedno miejsce na konsekwencje ukończenia Daily: seria i osiągnięcia
+// (bez nagrody boosterowej od v2.0). Zwraca długość serii po aktualizacji.
 function onDailyCompleted(dateKey) {
-    const key = dateKey || getDailyDateKey();
+    const key = dateKey || (typeof dailySessionDate !== 'undefined' && dailySessionDate)
+        || getDailyDateKey();
     const streak = recordDailyCompletion(key);
-    grantDailyBoosterReward(key);
     checkAchievements();
     return streak;
 }
@@ -368,7 +270,9 @@ function buildDailyShareText(dateKey, scoreValue, streak, lang) {
 async function shareDailyResult() {
     const scoreValue = typeof getDailyScore === 'function' ? getDailyScore() : null;
     if (scoreValue === null || scoreValue === undefined) return null;
-    const text = buildDailyShareText(getDailyDateKey(), scoreValue, getDailyStreak());
+    const shareDate = (typeof dailySessionDate !== 'undefined' && dailySessionDate)
+        || getDailyDateKey();
+    const text = buildDailyShareText(shareDate, scoreValue, getDailyStreak());
     try {
         if (typeof navigator !== 'undefined' && navigator.share) {
             await navigator.share({ text });
@@ -417,15 +321,18 @@ function renderBoosterBar() {
     if (!bar) return;
     const available = boostersAvailableInMode(gameMode);
     bar.classList.toggle('hidden', !available);
+    // Bez paska boosterow plansza rosnie (CSS body.no-boosters).
+    if (document.body && document.body.classList) {
+        document.body.classList.toggle('no-boosters', !available);
+    }
     if (!available) return;
-    const state = getBoosterState();
     BOOSTER_TYPES.forEach(type => {
         const btn = document.getElementById('booster-' + type);
         if (!btn) return;
-        const count = state.inventory[type] || 0;
         const used = !!boostersUsedThisGame[type];
+        const count = used ? 0 : 1; // jeden na rundę (v2.0), bez ekwipunku
         btn.innerHTML = `${BOOSTER_ICONS[type]}<span class="booster-count">${count}</span>`;
-        btn.disabled = count <= 0 || used || isGameOver;
+        btn.disabled = used || isGameOver;
         btn.classList.toggle('booster-active', activeBooster === type);
         btn.classList.toggle('booster-used', used);
         btn.title = `${boosterName(type)} — ${t('booster_' + type + '_desc')}`;
@@ -436,18 +343,15 @@ function renderBoosterBar() {
 }
 
 function canUseBooster(type) {
+    if (!BOOSTER_TYPES.includes(type)) return false;
     if (!boostersAvailableInMode(gameMode)) return false;
     if (isGameOver || isProcessingSwap || endgameDetonationActive) return false;
-    if (boostersUsedThisGame[type]) return false;
-    return (getBoosterState().inventory[type] || 0) > 0;
+    return !boostersUsedThisGame[type];
 }
 
 function consumeBooster(type) {
-    const state = getBoosterState();
-    if ((state.inventory[type] || 0) <= 0) return false;
-    state.inventory[type]--;
-    saveBoosterState(state);
-    boostersUsedThisGame[type] = true;
+    if (!canUseBooster(type)) return false;
+    boostersUsedThisGame[type] = true; // tylko ta runda, bez ekwipunku
     renderBoosterBar();
     return true;
 }
@@ -518,7 +422,7 @@ function useHammerBooster(r, c) {
         damageObstacle(r, c, 1);
         updateScoreUI(1);
         renderBoosterBar();
-        setTimeout(() => settleAfterBooster(), animDelay(300));
+        gameSetTimeout(() => settleAfterBooster(), animDelay(300));
     } else {
         // Owoc (też power-up: wybuchnie jak przy normalnym zniszczeniu),
         // ale sąsiednie przeszkody nie dostają obrażeń — młotek trafia
@@ -562,7 +466,7 @@ function handleBoosterTileClick(r, c) {
             const dom = domBoard[r] ? domBoard[r][c] : null;
             if (dom) {
                 dom.classList.add('shake');
-                setTimeout(() => dom.classList.remove('shake'), 300);
+                gameSetTimeout(() => dom.classList.remove('shake'), 300);
             }
             return true; // wybór boostera zostaje aktywny
         }
@@ -593,14 +497,10 @@ function renderAchievementsHTML() {
     const ctx = achievementContext(state);
     const cards = ACHIEVEMENTS.map(def => {
         const unlocked = !!state.unlocked[def.id];
-        const reward = def.reward
-            ? `<div class="achievement-reward">${BOOSTER_ICONS[def.reward]} ${boosterName(def.reward)}</div>`
-            : '';
         return `<div class="achievement-card${unlocked ? ' unlocked' : ' locked'}">`
             + `<div class="achievement-icon">${def.icon}</div>`
             + `<div class="achievement-name">${t('ach_' + def.id + '_name')}</div>`
             + `<div class="achievement-desc">${t('ach_' + def.id + '_desc')}</div>`
-            + reward
             + `</div>`;
     }).join('');
     const streak = getDailyStreak();

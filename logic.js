@@ -90,7 +90,7 @@ function executeSwapAnimation(tile1, tile2, options = {}) {
     domBoard[tile1.row][tile1.col] = dom2; domBoard[tile2.row][tile2.col] = dom1;
     updateTilePosition(dom1, tile2.row, tile2.col); updateTilePosition(dom2, tile1.row, tile1.col);
 
-    setTimeout(() => {
+    gameSetTimeout(() => {
         let p1 = getPower(gem1); let p2 = getPower(gem2);
         const groups = findMatchGroups();
 
@@ -129,7 +129,7 @@ function executeSwapAnimation(tile1, tile2, options = {}) {
             domBoard[tile1.row][tile1.col] = dom1; domBoard[tile2.row][tile2.col] = dom2;
             updateTilePosition(dom1, tile1.row, tile1.col); updateTilePosition(dom2, tile2.row, tile2.col);
             dom1.classList.add('shake'); dom2.classList.add('shake');
-            setTimeout(() => { dom1.classList.remove('shake'); dom2.classList.remove('shake'); isProcessingSwap = false; }, 300); 
+            gameSetTimeout(() => { dom1.classList.remove('shake'); dom2.classList.remove('shake'); isProcessingSwap = false; }, 300); 
         }
     }, 300);
 }
@@ -174,7 +174,7 @@ function handleEpicCombo(tile1, tile2, gem1, gem2) {
         }
         createFloatingText(tile2.row, tile2.col, "COMBO BOMB!");
     }
-    setTimeout(() => { processDestruction([group], 1, []); }, animDelay(400));
+    gameSetTimeout(() => { processDestruction([group], 1, []); }, animDelay(400));
 }
 
 function processDestruction(groups, comboMultiplier, swapCoords = []) {
@@ -226,11 +226,15 @@ function processDestruction(groups, comboMultiplier, swapCoords = []) {
         let current = queue.shift();
         if (current.r < 0 || current.r >= BOARD_SIZE || current.c < 0 || current.c >= BOARD_SIZE) continue;
         let key = `${current.r},${current.c}`;
-        if (destroyedSet.has(key)) continue;
         if (isObstacleCell(current.r, current.c)) {
+            // Przeszkoda moze dostac najpierw dmg=1 (sasiedztwo dopasowania),
+            // a potem dmg=2 (wybuch bomby w tej samej kaskadzie) — mapa
+            // obrazen trzyma max, wiec nie blokujemy ponownych trafien
+            // destroyedSet (v2.0 etap 1: gruby lod pada od bomby).
             addObstacleDamage(current.r, current.c, current.dmg || 1);
             destroyedSet.add(key); continue;
         }
+        if (destroyedSet.has(key)) continue;
         if (board[current.r][current.c] === null) continue;
 
         destroyedSet.add(key); finalDestroyList.push(current);
@@ -271,7 +275,7 @@ function processDestruction(groups, comboMultiplier, swapCoords = []) {
     finalDestroyList.forEach(coord => {
         board[coord.r][coord.c] = null;
         const domTile = domBoard[coord.r][coord.c];
-        if (domTile) { domTile.classList.add('fade-out'); setTimeout(() => { domTile.remove(); }, animDelay(300)); }
+        if (domTile) { domTile.classList.add('fade-out'); gameSetTimeout(() => { domTile.remove(); }, animDelay(300)); }
         domBoard[coord.r][coord.c] = null;
     });
 
@@ -281,16 +285,16 @@ function processDestruction(groups, comboMultiplier, swapCoords = []) {
         attachTileControls(tile);
         document.getElementById('game-board').appendChild(tile); domBoard[spawn.r][spawn.c] = tile;
         updateTilePosition(tile, spawn.r, spawn.c); tile.classList.add('spawn-pop');
-        setTimeout(() => tile.classList.remove('spawn-pop'), animDelay(380));
+        gameSetTimeout(() => tile.classList.remove('spawn-pop'), animDelay(380));
     });
 
-    setTimeout(() => { applyGravity(); setTimeout(() => { spawnNewGems();
-        setTimeout(() => {
+    gameSetTimeout(() => { applyGravity(); gameSetTimeout(() => { spawnNewGems();
+        gameSetTimeout(() => {
             const cascadeGroups = findMatchGroups();
             if (cascadeGroups.length > 0) {
                 processDestruction(cascadeGroups, comboMultiplier + 1);
             } else {
-                setTimeout(() => {
+                gameSetTimeout(() => {
                     updateScoreUI(1);
                     // Kaskada (tez detonacji koncowej) dobiegla konca - dopiero
                     // teraz checkWinLossConditions moze zaplanowac kolejna
@@ -344,7 +348,7 @@ function damageObstacle(r, c, dmg) {
             playSound('coreDestroy');
             if (domTile) {
                 domTile.classList.add('ice-break');
-                setTimeout(() => { domTile.classList.remove('ice-break'); applyGemVisuals(domTile, r, c); }, animDelay(300));
+                gameSetTimeout(() => { domTile.classList.remove('ice-break'); applyGemVisuals(domTile, r, c); }, animDelay(300));
             }
         } else {
             score += 25;
@@ -354,7 +358,7 @@ function damageObstacle(r, c, dmg) {
             if (domTile) {
                 applyGemVisuals(domTile, r, c);
                 domTile.classList.add('ice-crack-hit');
-                setTimeout(() => domTile.classList.remove('ice-crack-hit'), animDelay(300));
+                gameSetTimeout(() => domTile.classList.remove('ice-crack-hit'), animDelay(300));
             }
         }
         return;
@@ -372,7 +376,7 @@ function damageObstacle(r, c, dmg) {
         playSound('iceBreak');
         if (domTile) {
             domTile.classList.add('ice-break');
-            setTimeout(() => { domTile.classList.remove('ice-break'); applyGemVisuals(domTile, r, c); }, animDelay(300));
+            gameSetTimeout(() => { domTile.classList.remove('ice-break'); applyGemVisuals(domTile, r, c); }, animDelay(300));
         }
     } else {
         // Gruby lod pekl, ale jeszcze trzyma.
@@ -383,7 +387,7 @@ function damageObstacle(r, c, dmg) {
         if (domTile) {
             applyGemVisuals(domTile, r, c);
             domTile.classList.add('ice-crack-hit');
-            setTimeout(() => domTile.classList.remove('ice-crack-hit'), animDelay(300));
+            gameSetTimeout(() => domTile.classList.remove('ice-crack-hit'), animDelay(300));
         }
     }
 }
@@ -431,7 +435,7 @@ function infectFromCore(r, c) {
     if (domTile) {
         applyGemVisuals(domTile, target.r, target.c);
         domTile.classList.add('shake');
-        setTimeout(() => domTile.classList.remove('shake'), 300);
+        gameSetTimeout(() => domTile.classList.remove('shake'), 300);
     }
     createFloatingText(target.r, target.c, t('virus_text'), "ice-text");
 }
@@ -512,7 +516,7 @@ function startEndgameMovesConversion() {
         skipBtn.classList.remove('hidden');
     }
 
-    setTimeout(convertNextEndgameMove, animDelay(350));
+    gameSetTimeout(convertNextEndgameMove, animDelay(350));
 }
 
 function convertNextEndgameMove() {
@@ -540,7 +544,7 @@ function convertNextEndgameMove() {
             if (domTile) {
                 applyGemVisuals(domTile, target.r, target.c);
                 domTile.classList.add('bomb-spawn');
-                setTimeout(() => domTile.classList.remove('bomb-spawn'), animDelay(450));
+                gameSetTimeout(() => domTile.classList.remove('bomb-spawn'), animDelay(450));
             }
             createFloatingText(target.r, target.c, '💣', 'bomb-text');
             playSound('spawn');
@@ -554,7 +558,7 @@ function convertNextEndgameMove() {
     }
     updateScoreUI(1); // HUD: ruchy odliczaja sie do 0, punkty rosna
 
-    setTimeout(convertNextEndgameMove, animDelay(280));
+    gameSetTimeout(convertNextEndgameMove, animDelay(280));
 }
 
 function checkWinLossConditions() {
@@ -626,7 +630,7 @@ function checkWinLossConditions() {
                 skipBtn.classList.remove('hidden');
             }
 
-            setTimeout(() => {
+            gameSetTimeout(() => {
                 processDestruction([group], 1, []);
             }, animDelay(300));
             return; // Stop checking win/loss until this cascade finishes
@@ -670,9 +674,17 @@ function spawnNewGems() {
                 const newGem = getRandomGem(); board[r][c] = newGem;
                 const tile = document.createElement('div'); applyGemVisuals(tile, r, c);
                 attachTileControls(tile);
-                tile.style.top = `${(r - BOARD_SIZE) * 12.5}%`; tile.style.left = `${c * 12.5}%`;
+                // Start nad plansza bez transition, potem spadanie transformem
+                // (bez forced reflow przez offsetHeight).
+                tile.style.transition = 'none';
+                updateTilePosition(tile, r - BOARD_SIZE, c);
                 boardElement.appendChild(tile); domBoard[r][c] = tile;
-                tile.offsetHeight; updateTilePosition(tile, r, c);
+                const drop = () => { tile.style.transition = ''; updateTilePosition(tile, r, c); };
+                if (typeof requestAnimationFrame === 'function') {
+                    requestAnimationFrame(() => requestAnimationFrame(drop));
+                } else {
+                    gameSetTimeout(drop, 16);
+                }
             }
         }
     }
@@ -743,7 +755,7 @@ function checkDeadlockAndShuffle() {
         createFloatingText(3, 3, t('shuffling'), "combo-active");
         playSound('shuffle');
         
-        setTimeout(() => {
+        gameSetTimeout(() => {
             shuffleBoard();
         }, 1000);
     }
@@ -794,11 +806,11 @@ function shuffleBoard() {
     const matches = findMatchGroups();
     if (matches.length > 0) {
         // Automatically destroy the matches created by shuffle
-        setTimeout(() => { processDestruction(matches, 1); }, 500);
+        gameSetTimeout(() => { processDestruction(matches, 1); }, 500);
     } else {
         // If still no moves after shuffle (very rare), shuffle again
         if (getAvailableMoves().length === 0) {
-             setTimeout(shuffleBoard, 500);
+             gameSetTimeout(shuffleBoard, 500);
         } else if (gameMode !== 'relax' && (movesLeft <= 0 || isStoryGoalMet())) {
              // Po tasowaniu przy koncu gry nie odblokowujemy wejscia gracza
              // bez sprawdzenia konca gry (detonacja / modal).

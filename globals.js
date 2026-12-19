@@ -33,28 +33,57 @@ let endgameConversionActive = false;
 let endgameConversionDone = false;
 let movesBeforeEndgameConversion = null;
 
-let gameMode = 'menu'; 
+let gameMode = 'menu';
+// Token sesji gry (v2.0 etap 1): kazdy start partii i powrot do menu
+// zwieksza licznik. Timery logiki planowane przez gameSetTimeout pamietaja
+// token z chwili zaplanowania; callback ze starej partii jest no-op, wiec
+// restart/menu/Play Again w trakcie animacji, konwersji, detonacji albo
+// tasowania nie pozwala starej partii dzialac w nowej ani w menu.
+let gameSessionId = 0;
+function beginGameSession() { return ++gameSessionId; }
+function endGameSession() { return ++gameSessionId; }
+function isCurrentGameSession(id) { return id === gameSessionId; }
+function gameSetTimeout(fn, delay) {
+    const session = gameSessionId;
+    return setTimeout(() => { if (session === gameSessionId) fn(); }, delay);
+}
+// Bezpieczny odczyt liczb z localStorage: uszkodzone/nietypowe wartosci
+// (tekst, NaN, ujemne, absurdalnie duze) nie wywracaja gry ani kampanii.
+function storageNumber(key, fallback, min, max) {
+    try {
+        const n = Number(localStorage.getItem(key));
+        if (!Number.isFinite(n)) return fallback;
+        return Math.min(max, Math.max(min, Math.floor(n)));
+    } catch (e) { return fallback; }
+}
+function storageSet(key, value) {
+    try { localStorage.setItem(key, value); } catch (e) { /* tryb prywatny */ }
+}
+
 let score = 0;
 let movesLeft = 0;
 
-let bestScore = localStorage.getItem('match3_bestScore') || 0; 
+let bestScore = storageNumber('match3_bestScore', 0, 0, 100000000); 
 // Postep kampanii jest teraz TRWALY - zapisywany w localStorage, zeby powrot do
 // menu ani zamkniecie strony go nie kasowaly.
 // Migracja: gracze sprzed tej zmiany maja zapisany tylko 'match3_maxLevel'
 // (rekord) - traktujemy go jako punkt startowy, zeby nikt nie stracil postepu.
-let maxLevelReached = parseInt(localStorage.getItem('match3_maxLevel')) || 1;
-let unlockedLevel = parseInt(localStorage.getItem('match3_unlockedLevel')) || maxLevelReached || 1;
+let maxLevelReached = storageNumber('match3_maxLevel', 1, 1, 30);
+let unlockedLevel = storageNumber('match3_unlockedLevel', maxLevelReached, 1, 30);
+if (unlockedLevel > maxLevelReached) maxLevelReached = unlockedLevel;
 
 function saveCampaignProgress() {
-    localStorage.setItem('match3_unlockedLevel', unlockedLevel);
-    localStorage.setItem('match3_maxLevel', maxLevelReached);
+    unlockedLevel = Math.min(30, Math.max(1, Math.floor(unlockedLevel) || 1));
+    maxLevelReached = Math.min(30, Math.max(unlockedLevel, Math.floor(maxLevelReached) || 1));
+    storageSet('match3_unlockedLevel', unlockedLevel);
+    storageSet('match3_maxLevel', maxLevelReached);
 }
 
 // Reset kampanii - gracz zaczyna fabule od poczatku.
 // Rekord (maxLevelReached) celowo ZOSTAJE, to pamiatka osiagniecia.
 function resetCampaignProgress() {
     unlockedLevel = 1;
-    localStorage.setItem('match3_unlockedLevel', 1);
+    storageSet('match3_unlockedLevel', 1);
 }
 let currentLevelData = null;
 
@@ -108,15 +137,20 @@ function resetAnimSpeed() {
 let settings = (() => {
     let saved = {};
     try { saved = JSON.parse(localStorage.getItem('match3_settings')) || {}; } catch (e) { saved = {}; }
+    if (!saved || typeof saved !== 'object' || Array.isArray(saved)) saved = {};
     return {
         sound: saved.sound !== false,
         music: saved.music !== false, // v1.9: brak pola = muzyka wlaczona
-        lang: saved.lang === 'pl' ? 'pl' : 'en'
+        // Wybor gracza ma pierwszenstwo; bez zapisu start z jezyka
+        // przegladarki (pl -> PL, inaczej EN) — v2.0 etap 2.
+        lang: (saved.lang === 'pl' || saved.lang === 'en') ? saved.lang
+            : ((typeof navigator !== 'undefined' && navigator.language
+                && String(navigator.language).toLowerCase().startsWith('pl')) ? 'pl' : 'en')
     };
 })();
 
 function saveSettings() {
-    localStorage.setItem('match3_settings', JSON.stringify(settings));
+    storageSet('match3_settings', JSON.stringify(settings));
 }
 
 function getRand() {

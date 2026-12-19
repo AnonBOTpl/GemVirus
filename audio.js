@@ -42,9 +42,9 @@ function initAudio() {
     updateMusicMode();
 }
 
-function audioTone(freq, dur, type = 'sine', vol = 0.25, slideTo = null, delay = 0) {
+function audioTone(freq, dur, type = 'sine', vol = 0.25, slideTo = null, delay = 0, when = null) {
     if (!audioCtx || !audioMaster) return;
-    const t = audioCtx.currentTime + delay;
+    const t = (when !== null ? when : audioCtx.currentTime) + delay;
     const o = audioCtx.createOscillator();
     const g = audioCtx.createGain();
     o.type = type;
@@ -59,9 +59,9 @@ function audioTone(freq, dur, type = 'sine', vol = 0.25, slideTo = null, delay =
     o.stop(t + dur + 0.05);
 }
 
-function audioNoise(dur, vol = 0.3, filterFreq = 1000, q = 1, delay = 0, filterType = 'lowpass', slideTo = null) {
+function audioNoise(dur, vol = 0.3, filterFreq = 1000, q = 1, delay = 0, filterType = 'lowpass', slideTo = null, when = null) {
     if (!audioCtx || !audioMaster) return;
-    const t = audioCtx.currentTime + delay;
+    const t = (when !== null ? when : audioCtx.currentTime) + delay;
     const len = Math.max(1, Math.floor(audioCtx.sampleRate * dur));
     const buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
     const ch = buf.getChannelData(0);
@@ -237,6 +237,7 @@ let musicFinale = false;   // konwersja ruchów / detonacja końcowa
 let musicMode = null;      // aktualny tryb pętli
 let musicTimer = null;
 let musicStep = 0;
+let musicGeneration = 0; // token petli: stary tick po restarcie/menu = no-op
 
 function desiredMusicMode() {
     if (musicFinale) return 'finale';
@@ -245,34 +246,55 @@ function desiredMusicMode() {
     return 'normal';
 }
 
-function musicTick() {
+// Lookahead scheduler (v2.0 etap 2): kroki planowane z wyprzedzeniem
+// na zegarze AudioContext, wiec zajety watek glowny nie powoduje jittera
+// tempa. Timer tylko doglada kolejki co 25 ms.
+let musicNextStepTime = 0;
+const MUSIC_LOOKAHEAD_S = 0.12;
+
+function scheduleMusicStep(step, when) {
+    try {
+        const bar = Math.floor(step / 8) % MUSIC_CHORDS.length;
+        const chord = MUSIC_CHORDS[bar];
+        const s = step % 8;
+        if (s === 0) audioTone(chord[0], 1.9, 'sine', musicMode === 'finale' ? 0.2 : 0.15, null, 0, when);
+        if (musicMode === 'normal') {
+            if (s % 2 === 0) audioTone(chord[1 + (s / 2) % 3], 0.5, 'triangle', 0.07, null, 0, when);
+            if (s === 4) audioNoise(0.05, 0.015, 6000, 1, 0, 'highpass', null, when);
+        } else if (musicMode === 'low') {
+            audioTone(chord[1 + s % 3], 0.32, 'triangle', 0.08, null, 0, when);
+            if (s % 2 === 0) audioTone(chord[0] * 2, 0.25, 'sine', 0.1, null, 0, when);
+            if (s % 4 === 2) audioNoise(0.06, 0.035, 6500, 1, 0, 'highpass', null, when);
+            if (bar >= MUSIC_CHORDS.length - 2 && s === 0) audioTone(880, 0.3, 'square', 0.045, null, 0, when);
+        } else if (musicMode === 'finale') {
+            audioTone(chord[1 + s % 3] * 2, 0.3, 'triangle', 0.09, null, 0, when);
+            if (s % 2 === 0) audioTone(chord[0] * 2, 0.3, 'sine', 0.13, null, 0, when);
+            audioNoise(0.05, 0.04, 7000, 1, 0, 'highpass', null, when);
+            if (s === 0) [0, 1, 2].forEach(i => audioTone(chord[1 + i] * 2, 0.7, 'triangle', 0.06, null, i * 0.03, when));
+        }
+    } catch (e) { /* muzyka nie może wywrócić gry */ }
+}
+
+function musicScheduler(generation) {
+    if (generation !== undefined && generation !== musicGeneration) return;
     musicTimer = null;
     if (!musicWanted || !musicMode) return;
     if (typeof settings !== 'undefined' && !settings.music) return;
     if (!audioCtx || !audioMaster) return;
-    try {
-        const bar = Math.floor(musicStep / 8) % MUSIC_CHORDS.length;
-        const chord = MUSIC_CHORDS[bar];
-        const s = musicStep % 8;
-        if (s === 0) audioTone(chord[0], 1.9, 'sine', musicMode === 'finale' ? 0.2 : 0.15);
-        if (musicMode === 'normal') {
-            if (s % 2 === 0) audioTone(chord[1 + (s / 2) % 3], 0.5, 'triangle', 0.07);
-            if (s === 4) audioNoise(0.05, 0.015, 6000, 1, 0, 'highpass');
-        } else if (musicMode === 'low') {
-            audioTone(chord[1 + s % 3], 0.32, 'triangle', 0.08);
-            if (s % 2 === 0) audioTone(chord[0] * 2, 0.25, 'sine', 0.1);
-            if (s % 4 === 2) audioNoise(0.06, 0.035, 6500, 1, 0, 'highpass');
-            if (bar >= MUSIC_CHORDS.length - 2 && s === 0) audioTone(880, 0.3, 'square', 0.045);
-        } else if (musicMode === 'finale') {
-            audioTone(chord[1 + s % 3] * 2, 0.3, 'triangle', 0.09);
-            if (s % 2 === 0) audioTone(chord[0] * 2, 0.3, 'sine', 0.13);
-            audioNoise(0.05, 0.04, 7000, 1, 0, 'highpass');
-            if (s === 0) [0, 1, 2].forEach(i => audioTone(chord[1 + i] * 2, 0.7, 'triangle', 0.06, null, i * 0.03));
-        }
-    } catch (e) { /* muzyka nie może wywrócić gry */ }
-    musicStep++;
-    musicTimer = setTimeout(musicTick, MUSIC_TEMPOS[musicMode]);
+    // Po dluzszej przerwie (karta w tle) nie nadrabiamy zaleglych krokow.
+    if (musicNextStepTime < audioCtx.currentTime - 0.25) {
+        musicNextStepTime = audioCtx.currentTime + 0.05;
+    }
+    while (musicNextStepTime < audioCtx.currentTime + MUSIC_LOOKAHEAD_S) {
+        scheduleMusicStep(musicStep, musicNextStepTime);
+        musicStep++;
+        musicNextStepTime += MUSIC_TEMPOS[musicMode] / 1000;
+    }
+    const gen = musicGeneration;
+    musicTimer = setTimeout(() => musicScheduler(gen), 25);
 }
+// Zgodnosc wsteczna nazwy (testy/stare wywolania).
+function musicTick(generation) { musicScheduler(generation); }
 
 // Synchronizuje pętlę ze stanem gry. Wołane przy starcie gry, zmianie
 // liczby ruchów (updateScoreUI), boosterze +5, ustawieniach i initAudio.
@@ -283,20 +305,22 @@ function updateMusicMode() {
         musicMode = mode;
         // Zmiana tempa od następnego kroku; przy wejściu w finale
         // restartujemy takt, żeby akcent wszedł od razu.
-        if (mode === 'finale') musicStep = 0;
+        if (mode === 'finale') { musicStep = 0; musicNextStepTime = 0; }
     }
     if (typeof settings !== 'undefined' && !settings.music) {
         if (musicTimer) { clearTimeout(musicTimer); musicTimer = null; }
         return;
     }
-    if (audioCtx && audioMaster && !musicTimer) musicTick();
+    if (audioCtx && audioMaster && !musicTimer) musicScheduler();
 }
 
 function startMusicForGame() {
+    musicGeneration++;
     musicWanted = true;
     musicFinale = false;
     musicMode = null;
     musicStep = 0;
+    musicNextStepTime = 0;
     if (musicTimer) { clearTimeout(musicTimer); musicTimer = null; }
     updateMusicMode();
 }
@@ -307,6 +331,7 @@ function setMusicFinale() {
 }
 
 function stopMusic() {
+    musicGeneration++;
     musicWanted = false;
     musicFinale = false;
     musicMode = null;

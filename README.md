@@ -25,7 +25,8 @@
   - Match T or L shape ➡️ **Cross Bomb** (clears a row and column)
   - Match 5 ➡️ **Lightning** (clears all gems of a specific color)
   - **Combine Power-ups!** Swap two power-ups directly to unleash massive chain reactions (e.g., Armageddon, Infection).
-- **Procedural Synthesizer Audio:** All sound effects are generated in real-time using the browser's native **Web Audio API**.
+- **SVG Graphics & Particles:** Fruit, power-ups, ice and the Virus Core are vector icons drawn in code; bursts, shockwaves and board shake are pure code too — still zero external assets.
+- **Procedural Synthesizer Audio & Music:** Layered sound effects and a 16-bar background music loop with calm / low-moves tension / finale moods, generated in real time with the **Web Audio API** (separate Music toggle).
 - **4 Game Modes:**
   - **📖 Story Mode:** A 30-level campaign in 3 chapters with increasing difficulty and specific goals.
 - **🗺️ Level Map & Stars:** Pick any unlocked level, earn 1–3 stars (for moves to spare and score above the goal) and improve each level's best score. Total: ⭐ /90.
@@ -33,13 +34,14 @@
   - **📅 Daily Challenge:** One unique board per day — same for all players. Compete on a daily leaderboard!
   - **☕ Relax Mode:** Endless gameplay with no limits and no virus.
 - **🏆 Global Leaderboard:** Arcade and Daily Challenge scores saved online. See how you rank against other players.
-- **🔨 Boosters:** Hammer, Swap and +5 Moves — earned from star milestones, the Daily Challenge and achievements (no microtransactions), each usable once per game in Story and Arcade. Daily stays booster-free so its leaderboard stays fair.
+- **🔨 Boosters:** Hammer, Swap and +5 Moves — one of each per round in Story and Arcade, no inventory and no microtransactions. Daily stays booster-free so its leaderboard stays fair.
 - **🏅 Achievements & Daily Streak:** 10 badges to unlock (first Virus Core, 500 ice broken, x5 combo, 90 stars, 7-day Daily streak…), shown in the stats panel.
 - **📤 Share Your Daily:** Send today's Daily score and streak to friends with one tap.
 - **📊 Player Stats:** Track your games played, best scores, average score, levels completed and favourite mode.
 - **🎉 Confetti:** Celebrate new records and level completions in style.
 - **📱 PWA Support:** Install GemVirus on your phone or desktop like a native app — works offline too.
-- **🖱️ Swipe or Click:** Drag a gem towards its neighbour, or use the classic click-then-click. Works with mouse, touch and stylus.
+- **🖱️ Swipe, Click or Keyboard:** Drag a gem towards its neighbour, use click-then-click, or play with arrow keys + Enter. Works with mouse, touch and stylus.
+- **❓ In-Game Help:** A How to Play panel explains matches, power-ups, ice, the Virus Core, boosters, modes and stars (PL/EN).
 - **💾 Persistent Campaign:** Story progress is saved — close the tab and pick up where you left off. Reset it any time from the menu.
 - **Smart Engine:** Deadlock detector (auto-shuffles if no moves are possible) and a Hint System that suggests a move after 5 seconds of inactivity.
 - **Quality of Life:** English/Polish localization, a dark "virus lab" look with one responsive board size that always fits the screen (phone, landscape, desktop), level progress counter in Story mode.
@@ -64,6 +66,17 @@ To run the game locally, you just need a web browser! No installation required.
 3. Enjoy!
 
 ## 📋 Changelog
+
+### v2.0.0 — The Definitive Edition
+- **Boosters, one of each per round:** Story and Arcade now start every round with a Hammer, a Swap and +5 Moves. The global inventory and booster rewards are gone (achievements stay as badges) — a small relief on the harder late levels
+- **Session isolation:** restarting or going back to the menu mid-animation can no longer let the old game leak into the new one
+- **Smoother performance:** tiles move with `transform` instead of `top/left`, particles are capped, glows are cheaper — same dark-lab look, less frame stutter
+- **Leaderboard safety:** a failed download can no longer wipe the ranking, entries are sanitised and merged, and the panel now shows a connection error instead of an empty list
+- **Daily fixed:** exactly one attempt per day, the hint no longer changes the seeded board, and the day follows your local time zone
+- **Balance:** score goals on the difficulty walls (levels 13, 15, 17, 19, 20, 27–30) lowered to a fair pace and Chapter 2 smoothed out; bosses stay the hardest in each chapter
+- **Help, keyboard and accessibility:** in-game How to Play (PL/EN), a readable level-goal banner, changeable nick, Esc/focus-trapped dialogs, full keyboard play (arrows + Enter), screen-reader announcements, better contrast and a refreshed main menu with per-mode accents
+- **Small screens & i18n:** HUD wraps instead of overflowing, Daily shows its real goal, the board grows when there is no booster bar, language starts from your browser (PL/EN), and remaining hardcoded texts are translated
+- **Under the hood:** lookahead music scheduler (steadier tempo), confetti respects `prefers-reduced-motion`, corrupted save data can no longer break the campaign, thick ice takes full bomb damage, PWA icons/manifest refreshed
 
 ### v1.9.0 — New Sounds & Background Music
 - **Richer synth sound effects, still no external files:** layered matches and combos that climb with the multiplier, deep bomb and cross-bomb explosions, crackling lightning, ice cracking and shattering, Virus Core hits, alarm and destruction, virus spread, boosters, the hammer, +5 moves, bomb conversion, shuffling, stars and win/lose jingles. A compressor and a touch of reverb keep overlapping cascades from turning into a cacophony
@@ -136,6 +149,10 @@ To run the game locally, you just need a web browser! No installation required.
 ### v1.0.0
 - Initial release
 
-## 📜 Credits
+## 🔒 Privacy
 
-Created by **AnonBOTpl**. Feel free to fork, modify, and learn from the code!
+Your progress, settings, stats and nick are stored locally in your browser (`localStorage`). Only leaderboard results leave the device: when you finish an Arcade or Daily game, your **nick, score, mode and date** are sent to a JSONBin bin so other players can see the ranking. No accounts, no tracking, no ads.
+
+## 📜 License & Credits
+
+Created by **AnonBOTpl**. Released under the [MIT License](LICENSE) — feel free to fork, modify, and learn from the code!

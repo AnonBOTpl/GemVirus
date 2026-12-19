@@ -4,7 +4,7 @@
 // Podbij numer ponizej (v2 -> v3 -> v4...). Nazwa cache musi sie ZMIENIC,
 // inaczej przegladarka gracza w nieskonczonosc podaje stare pliki i nikt
 // nie zobaczy poprawek.
-const CACHE = 'gemvirus-v9';
+const CACHE = 'gemvirus-v10';
 
 const ASSETS = [
     './', './index.html', './style.css', './manifest.json',

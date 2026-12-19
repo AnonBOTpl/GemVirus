@@ -1,9 +1,147 @@
 // game.js
+// --- MENEDZER MODALI (v2.0 etap 2): Esc, focus-trap, powrot focusa ---
+// Stos otwartych modali; Esc zamyka najwyzszy (poza krytycznymi:
+// game-over i nick wymagany do startu — nick obsluguje wlasny cancel).
+const modalStack = [];
+let modalReturnFocus = null;
+const MODAL_ESC_BLOCKED = { 'game-over-modal': true };
+
+function modalFocusable(modal) {
+    if (!modal || !modal.querySelectorAll) return [];
+    return Array.from(modal.querySelectorAll(
+        'button:not(:disabled), input, select, [tabindex]:not([tabindex="-1"])'))
+        .filter(el => !el.classList || !el.classList.contains('hidden'));
+}
+function openModal(id) {
+    const modal = document.getElementById(id);
+    if (!modal) return;
+    if (!modalStack.includes(id)) {
+        if (modalStack.length === 0 && typeof document !== 'undefined') {
+            modalReturnFocus = document.activeElement || null;
+        }
+        modalStack.push(id);
+    }
+    modal.classList.remove('hidden');
+    const focusables = modalFocusable(modal);
+    const target = focusables.find(el => el.tagName === 'INPUT') || focusables[0];
+    if (target && target.focus) { try { target.focus(); } catch (e) {} }
+}
+function closeModal(id) {
+    const modal = document.getElementById(id);
+    if (modal) modal.classList.add('hidden');
+    const i = modalStack.indexOf(id);
+    if (i >= 0) modalStack.splice(i, 1);
+    if (modalStack.length === 0 && modalReturnFocus && modalReturnFocus.focus) {
+        try { modalReturnFocus.focus(); } catch (e) {}
+        modalReturnFocus = null;
+    }
+}
+function topModal() { return modalStack.length ? modalStack[modalStack.length - 1] : null; }
+function closeTopModal() {
+    const id = topModal();
+    if (!id || MODAL_ESC_BLOCKED[id]) return false;
+    if (id === 'nick-modal' && typeof cancelNickModal === 'function') {
+        cancelNickModal(); return true;
+    }
+    closeModal(id);
+    return true;
+}
+function handleModalKeydown(ev) {
+    const id = topModal();
+    if (!id) return false;
+    if (ev.key === 'Escape') {
+        if (closeTopModal()) { ev.preventDefault(); return true; }
+        return false;
+    }
+    if (ev.key === 'Tab') {
+        const modal = document.getElementById(id);
+        const focusables = modalFocusable(modal);
+        if (!focusables.length) return false;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        const active = typeof document !== 'undefined' ? document.activeElement : null;
+        if (ev.shiftKey && (active === first || !focusables.includes(active))) {
+            ev.preventDefault(); if (last.focus) last.focus(); return true;
+        }
+        if (!ev.shiftKey && (active === last || !focusables.includes(active))) {
+            ev.preventDefault(); if (first.focus) first.focus(); return true;
+        }
+    }
+    return false;
+}
+
+// --- POMOC W GRZE (v2.0 etap 2) ---
+function renderHelp() {
+    const box = document.getElementById('help-sections');
+    if (!box) return;
+    const lang = (typeof settings !== 'undefined' && settings.lang === 'pl') ? 'pl' : 'en';
+    const sections = (typeof HELP_CONTENT !== 'undefined' && HELP_CONTENT[lang]) || [];
+    box.innerHTML = sections.map(sec =>
+        `<div class="help-section">`
+        + `<svg class="help-icon" aria-hidden="true" focusable="false"><use href="#${sec.icon}"></use></svg>`
+        + `<div><h3>${sec.title}</h3><p>${sec.body}</p></div></div>`).join('');
+}
+function openHelp() { initAudio(); renderHelp(); openModal('help-modal'); }
+function closeHelp() { closeModal('help-modal'); }
+
+// Komunikaty dla czytnikow ekranu (aria-live).
+function announce(text) {
+    const el = document.getElementById('aria-live');
+    if (el) el.textContent = text;
+}
+
+// --- KLAWIATURA NA PLANSZY (v2.0 etap 2) ---
+// Strzalki/WASD przesuwaja kursor, Enter/Spacja dziala jak klikniecie
+// kafelka pod kursorem (zaznacz / zamien z zaznaczonym sasiadem).
+let kbCursor = { row: 3, col: 3 };
+function renderKbCursor() {
+    document.querySelectorAll('.tile.kb-focus')
+        .forEach(el => el.classList.remove('kb-focus'));
+    const dom = domBoard[kbCursor.row] && domBoard[kbCursor.row][kbCursor.col];
+    if (dom) dom.classList.add('kb-focus');
+}
+function moveKbCursor(dr, dc) {
+    kbCursor.row = Math.min(BOARD_SIZE - 1, Math.max(0, kbCursor.row + dr));
+    kbCursor.col = Math.min(BOARD_SIZE - 1, Math.max(0, kbCursor.col + dc));
+    renderKbCursor();
+}
+function handleBoardKeydown(ev) {
+    const gameplay = document.getElementById('gameplay-area');
+    if (!gameplay || gameplay.classList.contains('hidden')) return false;
+    if (gameMode === 'menu' || isGameOver) return false;
+    const key = ev.key;
+    const dirs = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1],
+                   ArrowRight: [0, 1], w: [-1, 0], s: [1, 0], a: [0, -1], d: [0, 1],
+                   W: [-1, 0], S: [1, 0], A: [0, -1], D: [0, 1] };
+    if (dirs[key]) {
+        ev.preventDefault();
+        moveKbCursor(dirs[key][0], dirs[key][1]);
+        return true;
+    }
+    if (key === 'Enter' || key === ' ') {
+        // Nie przechwytuj Enter/Spacji na przyciskach HUD.
+        const tag = ev.target && ev.target.tagName;
+        if (tag === 'BUTTON' || tag === 'SELECT' || tag === 'INPUT') return false;
+        ev.preventDefault();
+        const dom = domBoard[kbCursor.row] && domBoard[kbCursor.row][kbCursor.col];
+        if (dom) handleTileClick(dom);
+        return true;
+    }
+    if (key === 'Escape') {
+        if (typeof activeBooster !== 'undefined' && activeBooster
+            && typeof cancelActiveBooster === 'function') {
+            cancelActiveBooster(); return true;
+        }
+        if (selectedTile) { selectedTile = null; clearHighlights(); return true; }
+    }
+    return false;
+}
 function updateDailyStatus() {
     const el = document.getElementById('daily-status-text');
     if (!el) return;
     const shareBtn = document.getElementById('daily-share-btn');
-    if (hasDailyBeenPlayed()) {
+    if (hasDailyBeenPlayed()
+        || (typeof hasDailyAttemptToday === 'function' && hasDailyAttemptToday())) {
         const s = getDailyScore();
         el.innerText = `${t('daily_done')} ${s ? formatScore(s) : '?'}`;
         el.style.color = '#2ecc71';
@@ -20,11 +158,11 @@ function startDailyChallenge() {
         openNickModal(() => startDailyChallenge());
         return;
     }
-    if (hasDailyBeenPlayed()) {
+    // Jedna proba dziennie: rozpoczecie Daily zuzywa probe (v2.0 etap 1).
+    if (typeof hasDailyAttemptToday === 'function' && hasDailyAttemptToday()) {
         showLeaderboard('daily');
         return;
     }
-    initDailyRng();
     startGameMode('daily');
 }
 
@@ -42,6 +180,20 @@ function startGameMode(mode, levelId = null) {
         openNickModal(() => startGameMode(mode, levelId));
         return;
     }
+    if (mode === 'daily') {
+        if (!getNick()) {
+            openNickModal(() => startGameMode(mode, levelId));
+            return;
+        }
+        // Restart / Play Again / powrot z menu nie omijaja jednej proby.
+        if (typeof hasDailyAttemptToday === 'function' && hasDailyAttemptToday()) {
+            showLeaderboard('daily');
+            return;
+        }
+        if (typeof beginDailyAttempt === 'function') beginDailyAttempt();
+    }
+    // Nowa sesja: timery poprzedniej partii staja sie no-op (v2.0 etap 1).
+    if (typeof beginGameSession === 'function') beginGameSession();
     initAudio();
     resetAnimSpeed(); // wracamy do normalnego tempa animacji i chowamy "Przyspiesz"
     gameMode = mode;
@@ -66,6 +218,8 @@ function startGameMode(mode, levelId = null) {
     const mapModal = document.getElementById('level-map-modal');
     if (mapModal) mapModal.classList.add('hidden');
     document.getElementById('gameplay-area').classList.remove('hidden');
+    hideLevelBanner();
+    kbCursor = { row: 3, col: 3 };
     document.getElementById('best-container').classList.add('hidden');
     document.getElementById('goal-container').classList.add('hidden');
     document.getElementById('level-counter-container').classList.add('hidden');
@@ -108,7 +262,7 @@ function startGameMode(mode, levelId = null) {
         const descKey = `desc_${settings.lang}`;
         const descText = currentLevelData[descKey] || currentLevelData['desc_en'];
         
-        setTimeout(() => createFloatingText(3, 3, descText, "ice-text"), 1000);
+        showLevelBanner(descText, currentLevelData);
     }
 
     updateScoreUI(1);
@@ -126,6 +280,37 @@ function startGameMode(mode, levelId = null) {
     createDOMBoard();
     resetHintTimer();
     if (typeof startMusicForGame === 'function') startMusicForGame();
+}
+
+// Banner opisu poziomu na starcie Story (v2.0 etap 2): czytelny dluzej
+// niz floating text, znika sam po 4,5 s albo po kliknieciu.
+function showLevelBanner(descText, level) {
+    const banner = document.getElementById('level-banner');
+    if (!banner) return;
+    let goal = '';
+    if (level) {
+        goal = `${t('level_goal')}: ${level.targetScore}`;
+        if ((level.coreCount || 0) > 0) goal += ` + 🦠×${level.coreCount}`;
+        else if (level.targetIce > 0) goal += ` + 🧊×${level.targetIce}`;
+    }
+    banner.innerHTML = '';
+    const desc = document.createElement('span');
+    desc.textContent = descText || '';
+    banner.appendChild(desc);
+    if (goal) {
+        const g = document.createElement('span');
+        g.className = 'banner-goal';
+        g.textContent = goal;
+        banner.appendChild(g);
+    }
+    banner.classList.remove('hidden');
+    banner.onclick = () => banner.classList.add('hidden');
+    gameSetTimeout(() => banner.classList.add('hidden'), 4500);
+    announce(`${descText || ''} ${goal}`);
+}
+function hideLevelBanner() {
+    const banner = document.getElementById('level-banner');
+    if (banner) banner.classList.add('hidden');
 }
 
 function generateBoard(iceCount, thickIceCount = 0, coreCount = 0, coreInterval = 3, coreStartCounters = null) {
@@ -221,7 +406,7 @@ function handleTileClick(clickedDomElement) {
     if (isObstacleCell(r, c)) {
         playSound('error');
         clickedDomElement.classList.add('shake');
-        setTimeout(() => clickedDomElement.classList.remove('shake'), 300);
+        gameSetTimeout(() => clickedDomElement.classList.remove('shake'), 300);
         return;
     }
 
@@ -339,7 +524,7 @@ function onSwipeEnd(ev) {
     if (isObstacleCell(r, c)) {
         playSound('error');
         start.tile.classList.add('shake');
-        setTimeout(() => start.tile.classList.remove('shake'), 300);
+        gameSetTimeout(() => start.tile.classList.remove('shake'), 300);
         return;
     }
 
@@ -380,7 +565,7 @@ function resetHintTimer() {
     
     // Set new timer for 5 seconds
     if (!isGameOver) {
-        hintTimer = setTimeout(showHint, 5000);
+        hintTimer = gameSetTimeout(showHint, 5000);
     }
 }
 
@@ -392,8 +577,8 @@ function showHint() {
     
     const validMoves = getAvailableMoves(); // from logic.js
     if (validMoves.length > 0) {
-        // Pick a random valid move to hint
-        const move = validMoves[Math.floor(getRand() * validMoves.length)];
+        // Podpowiedz poza seedowanym RNG Daily: plansza nie zalezy od hintu.
+        const move = validMoves[Math.floor(Math.random() * validMoves.length)];
         const dom1 = domBoard[move[0].r][move[0].c];
         const dom2 = domBoard[move[1].r][move[1].c];
         
@@ -433,10 +618,18 @@ function returnToMenu() {
         if (!confirmExit) return;
     }
 
+    // Koniec sesji: timery partii nie dzialaja w menu (v2.0 etap 1).
+    if (typeof endGameSession === 'function') endGameSession();
     if (typeof stopMusic === 'function') stopMusic();
+    gameMode = 'menu';
+    isProcessingSwap = false;
+    endgameDetonationActive = false;
+    endgameDetonationScheduled = false;
+    endgameConversionActive = false;
     document.getElementById('main-menu').classList.remove('hidden');
     document.getElementById('gameplay-area').classList.add('hidden');
-    document.getElementById('game-over-modal').classList.add('hidden');
+    closeModal('game-over-modal');
+    hideLevelBanner();
 
     if (typeof cancelActiveBooster === 'function') cancelActiveBooster();
     updateCampaignUI();
@@ -473,7 +666,9 @@ function confirmResetCampaign(event) {
 // --- SETTINGS LOGIC ---
 function openSettings() {
     initAudio();
-    document.getElementById('settings-modal').classList.remove('hidden');
+    openModal('settings-modal');
+    const nickBtn = document.getElementById('setting-nick-btn');
+    if (nickBtn) nickBtn.textContent = (typeof getNick === 'function' && getNick()) || '—';
     
     document.getElementById('setting-sound').value = settings.sound.toString();
     document.getElementById('setting-music').value = settings.music.toString();
@@ -481,7 +676,7 @@ function openSettings() {
 }
 
 function closeSettings() {
-    document.getElementById('settings-modal').classList.add('hidden');
+    closeModal('settings-modal');
 }
 
 function changeSetting(key, value) {
@@ -512,10 +707,14 @@ document.addEventListener('pointerup', onSwipeEnd);
 // Podglad kierunku - sledzimy globalnie, bo kursor w trakcie ciagniecia
 // wychodzi poza kafelek, na ktorym gest sie zaczal.
 document.addEventListener('pointermove', onSwipeMove);
-document.getElementById('restart-btn').addEventListener('click', () => { document.getElementById('game-over-modal').classList.add('hidden'); startGameMode(gameMode, currentLevelData?.id); });
-document.getElementById('play-again-btn').addEventListener('click', () => { document.getElementById('game-over-modal').classList.add('hidden'); startGameMode(gameMode, currentLevelData?.id); });
+document.addEventListener('keydown', (ev) => {
+    if (handleModalKeydown(ev)) return;
+    handleBoardKeydown(ev);
+});
+document.getElementById('restart-btn').addEventListener('click', () => { closeModal('game-over-modal'); startGameMode(gameMode, currentLevelData?.id); });
+document.getElementById('play-again-btn').addEventListener('click', () => { closeModal('game-over-modal'); startGameMode(gameMode, currentLevelData?.id); });
 document.getElementById('next-level-btn').addEventListener('click', () => {
-    document.getElementById('game-over-modal').classList.add('hidden');
+    closeModal('game-over-modal');
     startGameMode('story', currentLevelData.id + 1);
 });
 document.getElementById('menu-btn').addEventListener('click', returnToMenu);
@@ -529,11 +728,11 @@ document.addEventListener('DOMContentLoaded', () => {
 function openLevelMap() {
     initAudio();
     renderLevelMap();
-    document.getElementById('level-map-modal').classList.remove('hidden');
+    openModal('level-map-modal');
 }
 
 function closeLevelMap() {
-    document.getElementById('level-map-modal').classList.add('hidden');
+    closeModal('level-map-modal');
 }
 
 function continueCampaign() {
@@ -544,13 +743,16 @@ function continueCampaign() {
 function startLevelFromMap(levelId) {
     if (levelId > unlockedLevel) return; // zablokowany
     closeLevelMap();
-    document.getElementById('game-over-modal').classList.add('hidden');
+    closeModal('game-over-modal');
     startGameMode('story', levelId);
 }
 
 // Z ekranu końca poziomu: wracamy do menu i od razu pokazujemy mapę.
 function openLevelMapFromGameOver() {
-    document.getElementById('game-over-modal').classList.add('hidden');
+    if (typeof endGameSession === 'function') endGameSession();
+    if (typeof stopMusic === 'function') stopMusic();
+    gameMode = 'menu';
+    closeModal('game-over-modal');
     document.getElementById('gameplay-area').classList.add('hidden');
     document.getElementById('main-menu').classList.remove('hidden');
     updateCampaignUI();

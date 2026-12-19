@@ -6,7 +6,11 @@ const JSONBIN_BIN_ID = '69ab414d43b1c97be9bb547b';
 const JSONBIN_API_KEY = '$2a$10$UfCIixC6Mw9g7rX0XQoky.8JK8nFRBbFrdR2NF/coON/fBdonsDcK';
 const JSONBIN_URL = `https://api.jsonbin.io/v3/b/${JSONBIN_BIN_ID}`;
 
-let playerNick = localStorage.getItem('gemvirus_nick') || '';
+function normalizeNick(value) {
+    return String(value ?? '').replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 20);
+}
+let playerNick = '';
+try { playerNick = normalizeNick(localStorage.getItem('gemvirus_nick')); } catch (e) {}
 
 // Zabezpieczenie XSS: zamienia znaki specjalne HTML na ich bezpieczne odpowiedniki,
 // dzieki czemu nick gracza jest zawsze wyswietlany jako TEKST, a nigdy wykonywany
@@ -28,82 +32,194 @@ function formatScore(value) {
 
 function getNick() { return playerNick; }
 
-function openNickModal(callback) {
-    const existing = localStorage.getItem('gemvirus_nick');
-    if (existing) { playerNick = existing; callback(); return; }
+// Modal nicka (v2.0 etap 2): pierwszy raz (wymagany do Arcade/Daily,
+// Esc/Anuluj = powrot bez startu gry) oraz edycja istniejacego nicka
+// z ustawien (Anuluj zostawia stary). Handlery przez onclick/onkeydown,
+// zeby nie kumulowaly sie przy kolejnych otwarciach.
+let nickModalState = null; // { callback, onCancel }
+function openNickModal(callback, opts = {}) {
+    let existing = '';
+    try { existing = normalizeNick(localStorage.getItem('gemvirus_nick')); } catch (e) {}
+    if (existing && !opts.force) { playerNick = existing; callback(); return; }
 
-    const modal = document.getElementById('nick-modal');
-    modal.classList.remove('hidden');
+    nickModalState = { callback, onCancel: opts.onCancel || null };
     const confirmBtn = document.getElementById('nick-confirm-btn');
+    const cancelBtn = document.getElementById('nick-cancel-btn');
     const input = document.getElementById('nick-input');
-    input.value = '';
-    input.focus();
+    input.value = existing || '';
+    input.style.borderColor = '';
+    if (typeof openModal === 'function') openModal('nick-modal');
+    else document.getElementById('nick-modal').classList.remove('hidden');
+    if (input.focus) input.focus();
+    if (input.select) { try { input.select(); } catch (e) {} }
 
     const confirm = () => {
-        const val = input.value.trim().slice(0, 20);
+        const val = normalizeNick(input.value);
         if (!val) { input.style.borderColor = '#e74c3c'; return; }
         playerNick = val;
-        localStorage.setItem('gemvirus_nick', val);
-        modal.classList.add('hidden');
-        confirmBtn.removeEventListener('click', confirm);
-        callback();
+        try { localStorage.setItem('gemvirus_nick', val); } catch (e) {}
+        const cb = nickModalState && nickModalState.callback;
+        nickModalState = null;
+        if (typeof closeModal === 'function') closeModal('nick-modal');
+        else document.getElementById('nick-modal').classList.add('hidden');
+        const nickBtn = document.getElementById('setting-nick-btn');
+        if (nickBtn) nickBtn.textContent = val;
+        if (cb) cb();
     };
-    confirmBtn.addEventListener('click', confirm);
-    input.addEventListener('keydown', (e) => { if (e.key === 'Enter') confirm(); });
+    confirmBtn.onclick = confirm;
+    if (cancelBtn) cancelBtn.onclick = () => cancelNickModal();
+    input.onkeydown = (e) => {
+        if (e.key === 'Enter') confirm();
+        else if (e.key === 'Escape') { e.stopPropagation && e.stopPropagation(); cancelNickModal(); }
+    };
+}
+function cancelNickModal() {
+    const state = nickModalState;
+    nickModalState = null;
+    if (typeof closeModal === 'function') closeModal('nick-modal');
+    else {
+        const modal = document.getElementById('nick-modal');
+        if (modal) modal.classList.add('hidden');
+    }
+    // Anulowanie NIE startuje gry bez nicka; edycja zostawia stary nick.
+    if (state && state.onCancel) state.onCancel();
+}
+// Zmiana nicka z ustawien.
+function editNick() {
+    openNickModal(() => {}, { force: true });
 }
 
-async function fetchScores() {
+// Endpoint rankingu w jednym miejscu — gotowy na podmiane na proxy
+// (decyzja o rotacji klucza/proxy odlozona; v2.0 etap 1 tylko guardy).
+const LEADERBOARD_ENDPOINT = JSONBIN_URL;
+const LEADERBOARD_TIMEOUT_MS = 8000;
+
+function sanitizeScores(raw) {
+    if (!Array.isArray(raw)) return null; // zly ksztalt danych = blad, nie pusty ranking
+    const clean = [];
+    raw.forEach(entry => {
+        if (!entry || typeof entry !== 'object' || Array.isArray(entry)) return;
+        const nick = normalizeNick(entry.nick);
+        const score = Number(entry.score);
+        if (!nick || !Number.isFinite(score) || score < 0 || score > 100000000) return;
+        const mode = entry.mode === 'daily' ? 'daily' : 'arcade';
+        const date = typeof entry.date === 'string'
+            && /^\d{4}-\d{2}-\d{2}$/.test(entry.date) ? entry.date : '';
+        clean.push({ nick, score: Math.floor(score), mode, date });
+    });
+    return clean;
+}
+
+async function leaderboardFetch(url, options = {}) {
+    const controller = typeof AbortController !== 'undefined'
+        ? new AbortController() : null;
+    const timer = controller
+        ? setTimeout(() => controller.abort(), LEADERBOARD_TIMEOUT_MS) : null;
     try {
-        const res = await fetch(JSONBIN_URL + '/latest', {
-            headers: { 'X-Access-Key': JSONBIN_API_KEY }
+        const res = await fetch(url, {
+            ...options,
+            headers: { 'X-Access-Key': JSONBIN_API_KEY, ...(options.headers || {}) },
+            signal: controller ? controller.signal : undefined
         });
-        const data = await res.json();
-        return data.record.scores || [];
-    } catch(e) {
-        console.error('Leaderboard fetch error:', e);
-        return [];
+        if (!res.ok) throw new Error('Leaderboard HTTP ' + res.status);
+        return res;
+    } finally {
+        if (timer) clearTimeout(timer);
     }
 }
 
-async function submitScore(nick, score, mode) {
+// Zwraca { ok, scores }: ok=false przy bledzie sieci/HTTP/ksztaltu danych,
+// zeby UI odroznialo blad pobrania od naprawde pustego rankingu.
+async function fetchScoresResult() {
     try {
-        const scores = await fetchScores();
-        scores.push({ nick, score, mode, date: new Date().toISOString().slice(0, 10) });
-        scores.sort((a, b) => b.score - a.score);
-        const top = scores.slice(0, 100);
-        await fetch(JSONBIN_URL, {
-            method: 'PUT',
-            headers: { 'Content-Type': 'application/json', 'X-Access-Key': JSONBIN_API_KEY },
-            body: JSON.stringify({ scores: top })
-        });
-    } catch(e) { console.error('Leaderboard submit error:', e); }
+        const res = await leaderboardFetch(LEADERBOARD_ENDPOINT + '/latest');
+        const data = await res.json();
+        const scores = sanitizeScores(data && data.record ? data.record.scores : null);
+        if (scores === null) throw new Error('Leaderboard: bad data shape');
+        return { ok: true, scores };
+    } catch (e) {
+        console.error('Leaderboard fetch error:', e);
+        return { ok: false, scores: [] };
+    }
 }
 
+async function fetchScores() {
+    const result = await fetchScoresResult();
+    return result.scores;
+}
+
+async function submitScore(nick, score, mode) {
+    const cleanNick = normalizeNick(nick);
+    const value = Math.floor(Number(score));
+    if (!cleanNick || !Number.isFinite(value) || value <= 0) return false;
+    try {
+        const fetched = await fetchScoresResult();
+        // GUARD: blad GET nie moze kasowac rankingu PUT-em z jednym wpisem.
+        if (!fetched.ok) return false;
+        const date = mode === 'daily'
+            && typeof dailySessionDate !== 'undefined' && dailySessionDate
+            ? dailySessionDate
+            : (typeof getDailyDateKey === 'function'
+                ? getDailyDateKey() : new Date().toISOString().slice(0, 10));
+        const entry = {
+            nick: cleanNick, score: value,
+            mode: mode === 'daily' ? 'daily' : 'arcade', date
+        };
+        // Merge: istniejace wpisy zostaja, nowy dokladany, duplikat tego
+        // samego wpisu (podwojna wysylka) nie mnozy sie.
+        const merged = fetched.scores.filter(s =>
+            !(s.nick === entry.nick && s.score === entry.score
+              && s.mode === entry.mode && s.date === entry.date));
+        merged.push(entry);
+        merged.sort((a, b) => b.score - a.score);
+        const top = merged.slice(0, 100);
+        await leaderboardFetch(LEADERBOARD_ENDPOINT, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ scores: top })
+        });
+        return true;
+    } catch (e) {
+        console.error('Leaderboard submit error:', e);
+        return false;
+    }
+}
+
+let leaderboardRequestId = 0;
+
 async function showLeaderboard(mode = 'arcade') {
+    const requestId = ++leaderboardRequestId;
     const modal = document.getElementById('leaderboard-modal');
     const tbody = document.getElementById('leaderboard-tbody');
     const title = document.getElementById('leaderboard-title');
-    modal.classList.remove('hidden');
+    if (typeof openModal === 'function') openModal('leaderboard-modal');
+    else modal.classList.remove('hidden');
     tbody.innerHTML = `<tr><td colspan="4" style="text-align:center;padding:20px;">${t('loading')}</td></tr>`;
 
-    // Update active filter button
     document.querySelectorAll('.lb-filter-btn').forEach(btn => {
         btn.style.opacity = btn.dataset.mode === mode ? '1' : '0.4';
     });
 
-    const scores = await fetchScores();
+    const result = await fetchScoresResult();
+    if (requestId !== leaderboardRequestId) return; // nowsze zapytanie wygrywa
     let filtered;
     if (mode === 'daily') {
-        const today = new Date().toISOString().slice(0, 10);
-        filtered = scores.filter(s => s.mode === 'daily' && s.date === today);
+        const today = typeof getDailyDateKey === 'function'
+            ? getDailyDateKey() : new Date().toISOString().slice(0, 10);
+        filtered = result.scores.filter(s => s.mode === 'daily' && s.date === today);
         title.innerText = `📅 Daily — ${today}`;
     } else {
-        filtered = scores.filter(s => s.mode === 'arcade');
-        title.innerText = '🏆 Arcade Leaderboard';
+        filtered = result.scores.filter(s => s.mode === 'arcade');
+        title.innerText = (typeof t === 'function') ? t('leaderboard_title') : '🏆 Arcade Leaderboard';
     }
 
+    if (!result.ok) {
+        tbody.innerHTML = `<tr><td colspan="4" style="text-align:center;padding:20px;">${t('leaderboard_error')}</td></tr>`;
+        return;
+    }
     if (filtered.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="4" style="text-align:center;padding:20px;">${t('no_scores')}</td></tr>`;
+        const msg = mode === 'daily' ? t('no_scores_daily') : t('no_scores');
+        tbody.innerHTML = `<tr><td colspan="4" style="text-align:center;padding:20px;">${msg}</td></tr>`;
         return;
     }
 
@@ -114,11 +230,12 @@ async function showLeaderboard(mode = 'arcade') {
             <td style="padding:6px 10px;">${medal}</td>
             <td style="padding:6px 10px;">${escapeHtml(s.nick)}</td>
             <td style="padding:6px 10px;text-align:right;">${formatScore(s.score)}</td>
-            <td style="padding:6px 10px;color:#95a5a6;font-size:0.85rem;">${escapeHtml(s.date)}</td>
+            <td style="padding:6px 10px;color:#b8ccd6;font-size:0.85rem;">${escapeHtml(s.date)}</td>
         </tr>`;
     }).join('');
 }
 
 function closeLeaderboard() {
-    document.getElementById('leaderboard-modal').classList.add('hidden');
+    if (typeof closeModal === 'function') closeModal('leaderboard-modal');
+    else document.getElementById('leaderboard-modal').classList.add('hidden');
 }
