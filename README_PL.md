@@ -65,6 +65,9 @@ Aby zagrać lokalnie, nie potrzebujesz serwera ani instalacji. Wystarczy przegl�
 
 ## 📋 Historia Zmian (Changelog)
 
+### v2.0.2
+- Ikony PNG PWA (192/512/maskable), dzięki którym Chrome oferuje instalację; przycisk instalacji pojawia się na PC i Androidzie.
+
 ### v2.0.1
 - **Stabilny HUD na telefonach:** mnożnik combo rośnie transformem zamiast większą czcionką, a pasek statystyk ma stałą wysokość i zarezerwowane miejsce na liczby — cała gra nie zmienia już wysokości, gdy zmienia się combo
 - **Przycisk instalacji:** Chrome (PC/Android) pokazuje w menu głównym „📲 Zainstaluj grę”, gdy przeglądarka pozwala zainstalować PWA; na iPhonie/iPadzie przycisk pokazuje instrukcję Udostępnij → Dodaj do ekranu początkowego. Po instalacji przycisk znika

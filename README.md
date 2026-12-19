@@ -67,6 +67,9 @@ To run the game locally, you just need a web browser! No installation required.
 
 ## 📋 Changelog
 
+### v2.0.2
+- PNG PWA icons (192/512/maskable) so Chrome offers installation; install button now appears on PC and Android.
+
 ### v2.0.1
 - **Stable HUD on phones:** the combo multiplier now grows with a transform instead of a bigger font, and the stats bar has a fixed height with reserved space for numbers — the whole game no longer resizes vertically when the combo changes
 - **Install button:** Chrome (PC/Android) offers “📲 Install game” in the main menu when the browser allows PWA installation; on iPhone/iPad the button shows the Share → Add to Home Screen instructions. Hidden once installed
